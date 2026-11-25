@@ -70,3 +70,7 @@ html body select:not([multiple]):disabled {background-color:#f3f5f8;color:#8491a
 @media (max-width:720px) {html body select:not([multiple]) {min-height:48px;font-size:16px;}}
 @media (prefers-reduced-motion:reduce) {html body select,html body select::picker-icon {transition:none;}}
 @media (forced-colors:active) {html body select:focus-visible {outline-color:Highlight;}html body select option:checked {color:HighlightText;background:Highlight;}}
+
+.fin-list-tools .fin-search {display:flex;align-items:center;overflow:hidden;border-radius:14px;}
+.fin-list-tools .fin-search #finSearch {border:0!important;background:transparent!important;box-shadow:none!important;outline:none;min-width:0;flex:1;}
+.fin-list-tools .fin-search:focus-within {outline:2px solid #4491c5;outline-offset:1px;}
