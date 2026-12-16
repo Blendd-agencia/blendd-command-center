@@ -1,0 +1,41 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {billingPlan} from '../lib/billing.mjs';
+import {draft,processDrafts} from '../lib/moloni.mjs';
+const a={id:'a',company:'Blendd',kind:'retainers',confirmed:true,start:'2026-01',months:{},terms:[{from:'2026-01',mode:'Fixo',amount:100.50}],states:[],adjustments:{},billing:{day:'last',due:30,include:true,legalName:'Teste',description:'Serviço',nif:'123456789',email:'teste@example.org',tax:'23'}};
+const config={company:1,series:2,services:{a:{customer:3,product:4,nif:'123456789'}},taxes:{23:5,0:6}};
+const day='2026-12-31',period='2026-12';
+test('base, IVA, vencimento e rascunho',()=>{
+ const p=billingPlan(a,period);
+ assert.deepEqual([p.net,p.vat,p.total,p.expiration],[10050,2312,12362,'2027-01-30']);
+ assert.equal(draft(a,day,config).status,0);
+});
+test('fim de fevereiro e dia 1',()=>{
+ assert.equal(billingPlan({...a,billing:{...a.billing,day:'custom',customDay:31}},'2028-02').date,'2028-02-29');
+ assert.equal(billingPlan({...a,billing:{...a.billing,day:'1'}},period).date,'2026-12-01');
+});
+test('serviço pontual',()=>{
+ const b={...a,kind:'oneoffs',terms:[],months:{[period]:{amount:250,status:'Previsto'}}};
+ assert.equal(draft(b,day,config).products[0].price,250);
+ assert.equal(draft(b,'2027-01-31',config),undefined);
+});
+test('horas só com aprovação mensal',()=>{
+ const b={...a,terms:[{from:period,mode:'Horas',rate:40}],adjustments:{[period]:{hours:2.5}}};
+ assert.equal(draft(b,day,config),undefined);
+ b.adjustments[period].approved=true;
+ assert.equal(draft(b,day,config).products[0].qty,2.5);
+ assert.equal(draft(b,'2027-01-31',config),undefined);
+});
+test('exclusões, dados incompletos e divergência de NIF',()=>{
+ for(const patch of [{company:'UP'},{kind:'fixed'},{confirmed:false},{archived:true},{states:[{from:period,status:'Suspenso'}]},{adjustments:{[period]:{status:'Recebido'}}},...[{include:false},{email:''},{nif:'999999999'},{tax:'0'},{day:'1'}].map(b=>({billing:{...a.billing,...b}}))])
+ assert.equal(draft({...a,...patch},day,config),undefined);
+});
+test('sem duplicação em concorrência ou após timeout',async()=>{
+ for(const timeout of [true,false]){
+  let locked=false,calls=0,saved;
+  const store={reserve:async()=>locked?false:locked=true,finish:async(k,id)=>{saved=id}};
+  const run=()=>processDrafts([a],day,config,store,async()=>{calls++;if(timeout)throw Error();return {valid:1,document_id:77}});
+  await Promise.all([run(),run()]);await run();
+  assert.equal(calls,1);assert.equal(saved,timeout?undefined:77);
+ }
+});
