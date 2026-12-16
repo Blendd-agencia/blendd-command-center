@@ -2,6 +2,10 @@ const $=s=>document.querySelector(s),fmt=n=>new Intl.NumberFormat('pt-PT',{style
 const seed=window.realSeed;
 let db=structuredClone(window.workspaceBootData.data);
 setupBilling(db,window.workspaceBootData.setup);
+const initialCompany=window.workspaceBootData.companySetup;
+if(initialCompany?.company==='Blendd'&&!db.companyProfiles.some(p=>p.company==='Blendd')){
+ db.companyProfiles.push({...initialCompany,id:'company-Blendd',accounts:[],documents:[]});
+}
 const storageKey='server-workspace';
 let page='overview',company='Todas',month=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Lisbon'}).format(new Date()).slice(0,7),query='',filter='Todos',editId=null,editType='',simulation=false;
 const pages={overview:['◫','Visão geral','Duas empresas. Uma perspetiva clara.'],tasks:['☑','Tarefas','Responsabilidades claras. Entregas acompanhadas.'],transactions:['⇄','Receitas e despesas','O controlo financeiro das duas empresas.'],debts:['▥','Dívidas','Compromissos e planos de pagamento por empresa.'],staff:['♧','Equipa','Pessoas, custos e compromissos mensais.'],billing:['▤','Faturação','As avenças da Blendd, organizadas e prontas a faturar.']};

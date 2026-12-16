@@ -9,7 +9,9 @@ export default async function handler(req,res){try{
  if(req.method==='GET'){
   const data=joinWorkspace(rows);
   const setup=data.finance?.some(x=>x.billingSetup==='cycle1')?null:(await sb('/rest/v1/cc_billing_setup?scope=eq.Blendd&select=rules',{token:session.token}))[0]?.rules;
-  return response(res,200,{data,setup,revisions:Object.fromEntries(rows.map(r=>[r.scope,r.revision])),vault:rows.find(r=>r.scope==='vault')?.payload||null,user:{email:session.user.email}});}
+  const companySetup=data.companyProfiles.some(p=>p.company==='Blendd')?null:
+   (await sb('/rest/v1/cc_billing_setup?scope=eq.company-Blendd&select=rules',{token:session.token}))[0]?.rules;
+  return response(res,200,{data,setup,companySetup,revisions:Object.fromEntries(rows.map(r=>[r.scope,r.revision])),vault:rows.find(r=>r.scope==='vault')?.payload||null,user:{email:session.user.email}});}
  if(req.method==='POST'){sameOrigin(req,appOrigins());splitWorkspace(req.body?.data);return response(res,200,{valid:true});}
  if(req.method!=='PUT')throw new HttpError(405,'Método não permitido.');sameOrigin(req,appOrigins());const body=req.body||{};uuid(body.operation_id);
  const changes=[];
