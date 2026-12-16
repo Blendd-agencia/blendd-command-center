@@ -33,7 +33,7 @@ const CCSession=(()=>{
   }).finally(()=>{prompt=null;});return prompt;
  }
  async function refresh(){
-  const run=()=>raw('/api/auth',{method:'POST',body:JSON.stringify({action:'refresh',expected_email:email})});
+  const run=()=>raw('/api/auth',{method:'POST',body:JSON.stringify({action:'refresh',expected_email:email??undefined})});
   // Serialize rotation between tabs sharing the same HttpOnly cookie jar.
   const data=await (navigator.locks?navigator.locks.request('cc-session-refresh',run):run());
   if(email&&data.email!==email)throw Object.assign(Error('Entre com a mesma conta para recuperar o trabalho.'),{status:401});
