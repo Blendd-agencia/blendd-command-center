@@ -1,3 +1,4 @@
+import {exchangeCode} from '../lib/moloni-authorization.mjs';
 import {identify,response,failure} from '../lib/supabase.mjs';
 import {backendConfig,appOrigins} from '../lib/config.mjs';
 import {fullAdmin} from '../lib/workspace-model.mjs';
@@ -11,9 +12,9 @@ async function request(url,options={},reserve=false){
  return r.status===204?true:r.json();
 }
 function db(path,method='GET',body,reserve=false){
- const key=env.SUPABASE_SERVICE_ROLE_KEY;
+ const key=env.SUPABASE_SERVICE_ROLE_KEY?.trim();
  if(!key)throw Error('Missing configuration');
- return request(backendConfig().url+'/rest/v1/cc_'+path,{method,headers:{apikey:key,Authorization:'Bearer '+key,
+ return request(backendConfig().url+'/rest/v1/cc_'+path,{method,headers:{apikey:key,...(key.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+key}),
   'Content-Type':'application/json',Prefer:'return=representation'+(path==='moloni_auth'?',resolution=merge-duplicates':'')},
   body:JSON.stringify(body)},reserve);
 }
@@ -34,18 +35,23 @@ export default async function handler(req,res){
    sameOrigin(req,appOrigins());
    if(!fullAdmin((await identify(req)).memberships))throw new HttpError(403,'Acesso reservado.');
    if(env.VERCEL_ENV!=='production'||!env.MOLONI_CLIENT_ID||!env.MOLONI_CLIENT_SECRET||!env.SUPABASE_SERVICE_ROLE_KEY)throw new HttpError(503,'Falta configurar a ligação na Vercel.');
-   const redirect_uri=appOrigins()[0]+'/moloni.html',client_id=env.MOLONI_CLIENT_ID;
+   const redirect_uri=appOrigins()[0]+'/moloni.html',client_id=env.MOLONI_CLIENT_ID.trim();
+   // Check storage before consuming a single-use code.
+   let stored;
+   try{stored=await db('moloni_auth?select=singleton&limit=1');}
+   catch{throw new HttpError(503,'Não foi possível aceder ao Supabase. Verifica a chave de servidor e as permissões da tabela de autorizações. O código não foi enviado à Moloni.');}
    if(req.body?.action==='authorize'){
     const q=new URLSearchParams({response_type:'code',client_id,redirect_uri});
-    return response(res,200,{url:'https://www.moloni.pt/ac/root/oauth/?'+q});
+    return response(res,200,{stored:stored.length>0,url:'https://www.moloni.pt/ac/root/oauth/?'+q});
    }
    const code=req.body?.code;
    if(req.body?.action!=='connect'||typeof code!=='string'||!code.trim()||code.length>1024)throw new HttpError(400,'Código inválido.');
    if(env.MOLONI_MODE==='draft')throw new HttpError(409,'Desliga o agendamento antes de mudar de conta.');
-   const q=new URLSearchParams({grant_type:'authorization_code',client_id,client_secret:env.MOLONI_CLIENT_SECRET,redirect_uri,code:code.trim()});
-   const grant=await request('https://api.moloni.pt/v1/grant/?'+q);
-   if(!grant.access_token||!grant.refresh_token)throw new HttpError(400,'Autorização recusada ou expirada.');
-   await db('moloni_auth','POST',{singleton:true,refresh_token:grant.refresh_token});
+   const refresh_token=await exchangeCode({grant_type:'authorization_code',client_id,client_secret:env.MOLONI_CLIENT_SECRET.trim(),redirect_uri,code:code.trim()});
+   try{
+    const rows=await db('moloni_auth','POST',{singleton:true,refresh_token});
+    if(rows?.[0]?.singleton!==true)throw Error();
+   }catch{throw new HttpError(503,'A Moloni aceitou o código, mas não foi possível confirmar a gravação no Supabase. Verifica a ligação antes de pedir outro código.');}
    return response(res,200,{connected:true});
   }
   if(req.method!=='GET')throw new HttpError(405,'Método não permitido.');

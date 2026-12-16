@@ -56,12 +56,29 @@ document.addEventListener('click',async ev=>{
  btn.disabled=true;
  try{
   const request=data=>Cloud.request('/api/billing',{method:'POST',body:JSON.stringify(data)});
-  const {url}=await request({action:'authorize'});
+  const {url,stored}=await request({action:'authorize'});
   if(!url.startsWith('https://www.moloni.pt/ac/root/oauth/?'))throw Error('Endereço inválido.');
-  wModal('Autorizar o Moloni',`<p class="fin-wide"><a target="_blank" rel="noopener noreferrer" href="${esc(url)}">1. Abrir o Moloni e autorizar a ligação</a></p><p class="fin-wide">2. Cola apenas o código temporário gerado por essa autorização. A ligação substitui a autorização anterior. Não introduzas a chave secreta.</p>`+finInput('Código temporário','code','','password','required autocomplete="off" maxlength="1024"'),async v=>{
-   await request({action:'connect',code:v.code});
-   notifyAction('Moloni autorizado. A emissão continua desligada.');
+  const dialog=wModal('Autorizar o Moloni',`<p class="fin-wide">${stored?'Já existe uma autorização guardada. Continua apenas se a quiseres substituir.':'Ainda não há uma autorização guardada.'}</p>
+   <p class="fin-wide"><a target="_blank" rel="noopener noreferrer" href="${esc(url)}">1. Abrir o Moloni e autorizar a ligação</a></p>
+   <p class="fin-wide">2. Copia o código temporário e cola-o aqui de imediato. Usa cada código apenas uma vez.</p>`+finInput('Código temporário','code','','password','required autocomplete="off" maxlength="1024"'),async(v,form)=>{
+   const button=form.querySelector('button.primary'),error=form.querySelector('#workError');
+   error.textContent='';
+   button.textContent='A validar com a Moloni…';
+   try{
+    const result=await request({action:'connect',code:v.code});
+    if(!result.connected)throw Error('Não foi possível confirmar a ligação.');
+    form.reset();
+    const message='Autorização da Moloni guardada. A emissão e os envios continuam desligados.';
+    const status=$('#cycleStatus');
+    if(status)status.textContent=' '+message;
+    notifyAction(message);
+   }catch(e){
+    error.textContent=e.status?e.message:'A ligação foi interrompida. Fecha e reabre esta janela para confirmar se a autorização ficou guardada.';
+    error.scrollIntoView({block:'nearest'});
+    return false;
+   }finally{button.textContent='Concluir ligação'}
   },'Concluir ligação');
+  dialog.querySelector('#workError').style.cssText='color:#a32222;font-weight:600;line-height:1.5;margin:12px 0';
  }catch(e){$('#cycleStatus').textContent=' '+e.message}finally{btn.disabled=false}
 });
 function billingAlerts(){
