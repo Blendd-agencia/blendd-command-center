@@ -1,8 +1,9 @@
 const $=s=>document.querySelector(s),fmt=n=>new Intl.NumberFormat('pt-PT',{style:'currency',currency:'EUR',minimumFractionDigits:2,maximumFractionDigits:2}).format(n),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const seed=window.realSeed;
 let db=structuredClone(window.workspaceBootData.data);
+setupBilling(db,window.workspaceBootData.setup);
 const storageKey='server-workspace';
-let page='overview',company='Todas',month='2026-11',query='',filter='Todos',editId=null,editType='',simulation=false;
+let page='overview',company='Todas',month=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Lisbon'}).format(new Date()).slice(0,7),query='',filter='Todos',editId=null,editType='',simulation=false;
 const pages={overview:['◫','Visão geral','Duas empresas. Uma perspetiva clara.'],tasks:['☑','Tarefas','Responsabilidades claras. Entregas acompanhadas.'],transactions:['⇄','Receitas e despesas','O controlo financeiro das duas empresas.'],debts:['▥','Dívidas','Compromissos e planos de pagamento por empresa.'],staff:['♧','Equipa','Pessoas, custos e compromissos mensais.'],billing:['▤','Faturação','As avenças da Blendd, organizadas e prontas a faturar.']};
 function save(){Cloud.schedule();render()}function toast(t){clearTimeout(window.toastTimer);$('#toast').textContent=t;$('#toast').style.display='block';window.toastTimer=setTimeout(()=>$('#toast').style.display='none',3000)}
 function scope(items){return items.filter(r=>company==='Todas'||r.company===company)}function trans(){return finTransactions()}function totals(c){let t=trans().filter(r=>!c||r.company===c),staff=scope(db.staff).filter(r=>r.status==='Ativo'&&!r.archived&&!r.includedInFinance&&(!c||r.company===c)).reduce((a,r)=>a+r.amount,0),income=t.filter(r=>r.type==='Receita').reduce((a,r)=>a+r.amount,0),expenses=t.filter(r=>r.type==='Despesa').reduce((a,r)=>a+r.amount,0)+staff;return{income,expenses,staff,balance:income-expenses}}

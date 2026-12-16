@@ -1,6 +1,6 @@
 # Blendd | Rascunhos Moloni
 
-A interface calcula uma previsão sem contactar o Moloni. O agendamento corre às 08h UTC, com a data de Lisboa. O dia 1 pertence ao próprio mês. Só prepara serviços previstos nesse dia. Não recupera dias anteriores. Os valores configurados são bases sem IVA. Cada serviço origina um rascunho separado. Não existe fecho nem envio nesta fase.
+A interface calcula uma previsão sem contactar o Moloni. O agendamento corre às 08h UTC, com a data de Lisboa. O dia 1 é uma data de emissão. Só prepara serviços previstos nesse dia. Não recupera dias anteriores. Os valores configurados são bases sem IVA. Cada serviço origina um rascunho separado. Não existe fecho nem envio nesta fase.
 
 ## Ativação
 
@@ -16,3 +16,9 @@ A interface calcula uma previsão sem contactar o Moloni. O agendamento corre à
 5. Conferir os rascunhos no Moloni e consultar o estado no painel. Uma tentativa sem document_id exige pesquisa manual pela referência CC-id-da-ficha-AAAA-MM antes de qualquer desbloqueio. Não repetir automaticamente. A chave de controlo é ficha e mês. Não deteta documentos emitidos fora da aplicação, nem fichas duplicadas. Uma execução interrompida exige revisão manual no próprio dia.
 
 Nunca colocar credenciais no código, nas fichas, em URLs de diagnóstico ou no chat.
+
+## Ligação assistida
+
+Registar a origem de produção seguida de /moloni.html como URI de resposta. A alternativa ao MOLONI_REFRESH_TOKEN inicial é a autorização em Faturação → Ligar Moloni. Requer MOLONI_CLIENT_ID, MOLONI_CLIENT_SECRET e SUPABASE_SERVICE_ROLE_KEY no servidor de produção e MOLONI_MODE desligado. O código de autorização só deve ser copiado da janela do próprio administrador. A autorização não ativa a automatização. Se caducar antes do início das execuções, voltar a autorizar.
+
+A seleção de mês em Faturação indica o mês de emissão. O serviço pode ser do mês anterior, do próprio mês ou do seguinte, conforme a ficha de cliente. O controlo de duplicados e a nota obrigatória usam o mês de serviço. A nota obrigatória impede sempre a criação automática. Os emails são pré-visualizações.

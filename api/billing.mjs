@@ -1,7 +1,7 @@
 import {identify,response,failure} from '../lib/supabase.mjs';
-import {backendConfig} from '../lib/config.mjs';
+import {backendConfig,appOrigins} from '../lib/config.mjs';
 import {fullAdmin} from '../lib/workspace-model.mjs';
-import {HttpError} from '../lib/validation.mjs';
+import {HttpError,sameOrigin} from '../lib/validation.mjs';
 import {processDrafts} from '../lib/moloni.mjs';
 const env=process.env;
 async function request(url,options={},reserve=false){
@@ -30,13 +30,33 @@ async function refresh(){
 export default async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store');
  try{
+  if(req.method==='POST'){
+   sameOrigin(req,appOrigins());
+   if(!fullAdmin((await identify(req)).memberships))throw new HttpError(403,'Acesso reservado.');
+   if(env.VERCEL_ENV!=='production'||!env.MOLONI_CLIENT_ID||!env.MOLONI_CLIENT_SECRET||!env.SUPABASE_SERVICE_ROLE_KEY)throw new HttpError(503,'Falta configurar a ligação na Vercel.');
+   const redirect_uri=appOrigins()[0]+'/moloni.html',client_id=env.MOLONI_CLIENT_ID;
+   if(req.body?.action==='authorize'){
+    const q=new URLSearchParams({response_type:'code',client_id,redirect_uri});
+    return response(res,200,{url:'https://www.moloni.pt/ac/root/oauth/?'+q});
+   }
+   const code=req.body?.code;
+   if(req.body?.action!=='connect'||typeof code!=='string'||!code.trim()||code.length>1024)throw new HttpError(400,'Código inválido.');
+   if(env.MOLONI_MODE==='draft')throw new HttpError(409,'Desliga o agendamento antes de mudar de conta.');
+   const q=new URLSearchParams({grant_type:'authorization_code',client_id,client_secret:env.MOLONI_CLIENT_SECRET,redirect_uri,code:code.trim()});
+   const grant=await request('https://api.moloni.pt/v1/grant/?'+q);
+   if(!grant.access_token||!grant.refresh_token)throw new HttpError(400,'Autorização recusada ou expirada.');
+   await db('moloni_auth','POST',{singleton:true,refresh_token:grant.refresh_token});
+   return response(res,200,{connected:true});
+  }
   if(req.method!=='GET')throw new HttpError(405,'Método não permitido.');
   const enabled=Boolean(env.VERCEL_ENV==='production'&&env.MOLONI_MODE==='draft'&&env.CRON_SECRET&&env.SUPABASE_SERVICE_ROLE_KEY&&env.MOLONI_CLIENT_ID&&env.MOLONI_CLIENT_SECRET&&env.MOLONI_CONFIG);
   if(!env.CRON_SECRET||req.headers.authorization!=='Bearer '+env.CRON_SECRET){
    if(!fullAdmin((await identify(req)).memberships))throw new HttpError(403,'Acesso reservado.');
    const period=req.query?.period;
    if(typeof period!=='string'||!/^\d{4}-(0[1-9]|1[012])$/.test(period))throw new HttpError(400,'Mês inválido.');
-   const rows=env.SUPABASE_SERVICE_ROLE_KEY?await db('moloni_drafts?select=account,document_id&period=eq.'+period):[];
+   const [y,m]=period.split('-').map(Number);
+   const months=[-1,0,1].map(offset=>new Date(Date.UTC(y,m-1+offset,1)).toISOString().slice(0,7));
+   const rows=env.SUPABASE_SERVICE_ROLE_KEY?await db('moloni_drafts?select=account,period,document_id&period=in.('+months.join(',')+')'):[];
    return response(res,200,{enabled,rows});
   }
   if(!enabled)return response(res,200,{enabled:false});

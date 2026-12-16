@@ -6,7 +6,10 @@ import {fullAdmin,joinWorkspace,splitWorkspace,validateEnvelope} from '../lib/wo
 export default async function handler(req,res){try{
  const session=await identify(req);if(!fullAdmin(session.memberships))throw new HttpError(403,'Esta área requer administração das duas empresas.');
  const rows=await sb('/rest/v1/cc_workspace_states?select=scope,payload,revision',{token:session.token});
- if(req.method==='GET')return response(res,200,{data:joinWorkspace(rows),revisions:Object.fromEntries(rows.map(r=>[r.scope,r.revision])),vault:rows.find(r=>r.scope==='vault')?.payload||null,user:{email:session.user.email}});
+ if(req.method==='GET'){
+  const data=joinWorkspace(rows);
+  const setup=data.finance?.some(x=>x.billingSetup==='cycle1')?null:(await sb('/rest/v1/cc_billing_setup?scope=eq.Blendd&select=rules',{token:session.token}))[0]?.rules;
+  return response(res,200,{data,setup,revisions:Object.fromEntries(rows.map(r=>[r.scope,r.revision])),vault:rows.find(r=>r.scope==='vault')?.payload||null,user:{email:session.user.email}});}
  if(req.method==='POST'){sameOrigin(req,appOrigins());splitWorkspace(req.body?.data);return response(res,200,{valid:true});}
  if(req.method!=='PUT')throw new HttpError(405,'Método não permitido.');sameOrigin(req,appOrigins());const body=req.body||{};uuid(body.operation_id);
  const changes=[];

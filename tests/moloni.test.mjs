@@ -39,3 +39,31 @@ test('sem duplicação em concorrência ou após timeout',async()=>{
   assert.equal(calls,1);assert.equal(saved,timeout?undefined:77);
  }
 });
+import {invoiceMessage,servicePeriod} from '../lib/billing.mjs';
+import {setupBilling} from '../lib/billing-setup.mjs';
+test('emissão de janeiro usa dezembro e reserva por serviço',async()=>{
+ const b={...a,billing:{...a.billing,day:'1',serviceMonth:'previous'},adjustments:{'2026-12':{amount:840},'2027-01':{amount:300}}};
+ const doc=draft(b,'2027-01-01',config);
+ assert.equal(doc.products[0].price,840);
+ assert.equal(doc.expiration_date,'2027-01-31');
+ assert.equal(doc.products[0].summary,'Período de serviço 2026-12');
+ let key;
+ await processDrafts([b],'2027-01-01',config,{reserve:k=>{key=k;return false}});
+ assert.equal(key.period,'2026-12');
+ assert.match(invoiceMessage(billingPlan(b,'2027-01')).body,/dezembro de 2026/);
+ assert.equal(servicePeriod({...a,billing:{serviceMonth:'next'}},'2026-12'),'2027-01');
+});
+test('nota mensal obrigatória nunca permite automação',()=>{
+ const b={...a,billing:{...a.billing,requiresPO:true,purchaseOrder:'old'},orders:{[period]:'NE-1'}};
+ assert.equal(billingPlan(b,period).po,'NE-1');
+ assert.equal(draft(b,day,config),undefined);
+ assert.ok(billingPlan(b,'2027-01').issues.includes('nota de encomenda em falta'));
+ assert.equal(billingPlan(b,'2027-01').po,'');
+});
+test('ativação única e serviço horário sem tarifa ou horas',()=>{
+ const db={finance:[],clients:[]};
+ const rules={version:'cycle1',items:[{id:'a',create:true,name:'Exemplo',start:period,hourly:true,period:'previous',day:'1'}]};
+ setupBilling(db,rules);setupBilling(db,rules);
+ assert.equal(db.clients.length,1);assert.equal(db.finance.length,1);
+ assert.ok(billingPlan(db.finance[0],'2027-01').issues.includes('validar horas'));
+});
