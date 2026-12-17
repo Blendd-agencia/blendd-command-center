@@ -92,7 +92,7 @@ document.addEventListener('click',ev=>{
  }else{
   const c=db.clients.find(x=>x.id===a.clientId);
   const msg=invoiceMessage(p,c?.contact,c?.communicationLanguage);
-  managementDialog('workModal',`<div class="modal-head"><h2>Pré-visualização do email</h2><button data-close-dialog>Fechar</button></div><p>Para: ${esc(p.email||'Email por preencher')}</p><strong>${esc(msg.subject)}</strong>${msg.html.replace('https://blendd.pt/brand/blendd-logo.png','/brand/blendd-logo.png')}<small>Simulação sem envio. O número e o PDF dependem da emissão no Moloni.</small>`);
+  managementDialog('workModal',`<div class="modal-head"><h2>Pré-visualização do email</h2><button data-close-dialog>Fechar</button></div><p>Para: ${esc(p.email||'Email por preencher')}</p><strong>${esc(msg.subject)}</strong>${msg.html.replaceAll('src="https://blendd-command-center.vercel.app/brand/','src="/brand/')}<small>Simulação sem envio. O número e o PDF dependem da emissão no Moloni.</small>`);
  }
 });
 
@@ -200,3 +200,4 @@ function finSettlementButton(account,entry){
  const label=['Pago','Recebido'].includes(entry.status)?entry.status+' · desfazer':FIN_KINDS[account.kind].side==='Receita'?'Marcar recebido':'Marcar pago';
  return '<button data-fin-settle="'+esc(account.id)+'">'+label+'</button>';
 }
+

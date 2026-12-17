@@ -27,10 +27,11 @@ test('Assinatura da Blendd em ambos os idiomas e conteúdo protegido',()=>{
  for(const lang of ['pt','en']){
   const msg=invoiceMessage({...plan,po:'ABC:<svg onload=bad>',service:'<script>bad</script>'},'<img src=x>',lang);
   assert.match(msg.html,/blendd-logo.png/);
-  assert.ok(msg.html.includes(lang==='pt'?'Equipa Blendd':'The Blendd team'));
+  assert.ok(msg.html.replace(/<[^>]*>/g,'').includes(lang==='pt'?'Equipa Blendd':'The Blendd team'));
   assert.ok(msg.html.includes('Shortcode, Lda'));
   assert.doesNotMatch(msg.html,/<svg|<script|<img src=x>|[—–]/);
   assert.match(msg.html,/&lt;img src=x&gt;/);
   assert.ok(msg.body.endsWith('Shortcode, Lda | blendd.pt'));
  }
 });
+
