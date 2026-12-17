@@ -100,7 +100,7 @@ document.addEventListener('click',async ev=>{
  }catch(e){$('#cycleStatus').textContent=' '+e.message}finally{btn.disabled=false}
 });
 function billingAlerts(){
- if(area==='UP')return '';
+ if(area==='UP'||month<'2027-01')return '';
  const list=db.finance.filter(a=>a.company==='Blendd'&&!a.archived&&a.kind==='retainers'&&a.billing?.requiresPO).filter(a=>{
   const p=finPlan(a,month);
   return p.manual&&!p.po&&p.excluded==='Emissão manual';
@@ -141,7 +141,7 @@ function financeBillingView(){
  const ready=plans.filter(([a,p])=>p.ready);
  const sum=k=>fmt(ready.reduce((v,[a,p])=>v+p[k],0)/100);
  const date=s=>s?s.split('-').reverse().join('/'):'—';
- return `<section class="bill-summary"><div><span class="mode-label">Modo interno · emissão e envio bloqueados</span>
+ return `<section class="bill-summary"><div><span class="mode-label">${company==='Blendd'?'Primeiro envio previsto para 01/01/2027 · ':''}Emissão e envio bloqueados</span>
  <h2>${ready.length} de ${plans.length} ${plans.length===1?'serviço pronto':'serviços prontos'} para revisão</h2>
  <p>Base ${sum('net')} <span>IVA ${sum('vat')}</span> <b>Total ${sum('total')}</b></p></div>
  <div class="bill-tools">${company==='Blendd'?'<button class="primary" data-mol-op="matches">Rever correspondências</button><button data-mol-op="read">Faturas da Moloni</button>':'<button class="primary" data-fin-tab="retainers">Gerir avenças</button>'}</div></section>
@@ -151,7 +151,7 @@ function financeBillingView(){
  ${company==='Blendd'?'<button data-mol-op="sync">Atualizar importação</button><button data-cycle-connect="1">Gerir ligação à Moloni</button><a href="/cliente.html#gestao" target="_blank" rel="noopener">Clientes e faturas de teste ↗</a><button type="button" data-show-client-demo>Prévia dos emails e do portal</button>':''}</div></details></div>
  <div id="cycleStatus" role="status"></div>
  <section class="card bill-services">${head('Revisão por serviço','Abre a ficha para corrigir os dados ou incluir o serviço no ciclo.')}
- ${table(['CLIENTE / PERÍODO DE SERVIÇO','BASE / TOTAL','EMISSÃO / VENCIMENTO','ESTADO E PENDÊNCIAS',''],plans.map(([a,p])=>`<tr><td data-label="Serviço"><strong>${esc(a.name)}</strong><br>${esc(finMonthLabel(p.period))}<br>${esc(p.service||FIN_KINDS[a.kind].singular)}${p.hours!=null?'<br>'+esc(String(p.hours))+' h × '+fmt(p.rate):''}</td><td data-label="Base / total">${fmt(p.net/100)}<br>${p.issues.length?'—':fmt(p.total/100)}</td><td data-label="Emissão / vencimento">${date(p.date)}<br>${date(p.expiration)}</td><td data-label="Estado"><strong>${p.excluded||(p.ready?'Pronto para revisão':'Por completar')}</strong><br>${esc(p.issues.join(', '))}<span data-draft-period="${esc(p.period)}" data-draft-id="${esc(a.id)}"></span></td><td class="bill-actions"><button data-fin-edit="${esc(a.id)}" aria-label="Editar ${esc(a.name)}">Editar</button>${p.manual?'<button data-order-for="'+esc(a.id)+'">'+(p.po?esc(p.po):'Adicionar nota')+'</button>':''}${company==='Blendd'?'<button data-mol-op="link" data-mol-id="'+esc(a.id)+'">'+(a.moloni?'Rever associação':'Associar à Moloni')+'</button> '+(a.moloni?'<button data-mol-op="review" data-mol-id="'+esc(a.id)+'">Validar rascunho</button>':'')+'':''}<button data-mail-for="${esc(a.id)}">Ver email</button></td></tr>`))}</section>`;
+ ${table(['CLIENTE / PERÍODO DE SERVIÇO','BASE / TOTAL','EMISSÃO / VENCIMENTO','ESTADO E PENDÊNCIAS',''],plans.map(([a,p])=>`<tr><td data-label="Serviço"><strong>${esc(a.name)}</strong><br>${a.billing.serviceMonth==='pending'?'Período por confirmar':esc(finMonthLabel(p.period))}<br>${esc(p.service||FIN_KINDS[a.kind].singular)}${a.januarySource?'<br><small>Referência M/'+esc(a.januarySource.number)+' · '+fmt(a.januarySource.price)+(a.billing.mode==='Horas'&&a.billing.rate?' por hora':' por unidade')+'</small>':''}${p.hours!=null?'<br>'+esc(String(p.hours))+' h × '+fmt(p.rate):''}</td><td data-label="Base / total">${fmt(p.net/100)}<br>${p.issues.length?'—':fmt(p.total/100)}</td><td data-label="Emissão / vencimento">${date(p.date)}<br>${date(p.expiration)}</td><td data-label="Estado"><strong>${p.excluded||(p.ready?'Pronto para revisão':'Por completar')}</strong><br>${esc(p.issues.join(', '))}<span data-draft-period="${esc(p.period)}" data-draft-id="${esc(a.id)}"></span></td><td class="bill-actions"><button data-fin-edit="${esc(a.id)}" aria-label="Editar ${esc(a.name)}">Editar</button>${p.manual?'<button data-order-for="'+esc(a.id)+'">'+(p.po?esc(p.po):'Adicionar nota')+'</button>':''}${company==='Blendd'?'<button data-mol-op="link" data-mol-id="'+esc(a.id)+'">'+(a.moloni?'Rever associação':'Associar à Moloni')+'</button> '+(a.moloni?'<button data-mol-op="review" data-mol-id="'+esc(a.id)+'">Validar rascunho</button>':'')+'':''}<button data-mail-for="${esc(a.id)}">Ver email</button></td></tr>`))}</section>`;
 }
 document.addEventListener('click',async ev=>{
  if(!ev.target.closest('[data-cycle-check]'))return;
@@ -335,15 +335,24 @@ function moloniMatches(data){
 function moloniOverview({data,synced}){
  if(!data)throw Error('Atualiza primeiro o catálogo da Moloni.');
  const docs=[...data.invoices].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
- const d=managementDialog('workModal',`<div class="modal-head"><h2>Moloni · ${data.year}</h2><button data-close-dialog>Fechar</button></div>
- <p>${data.customers.length} clientes · ${data.products.length} artigos · ${data.series.length} séries · ${data.taxes.length} taxas</p>
+ const evidence=window.workspaceBootData.january?.history||{};
+ const info=x=>x.status===1&&x.date.startsWith('2026-')?evidence[x.id]||[]:[];
+ const display=s=>s?s.split('-').reverse().join('/'):'Sem confirmação';
+ const years=[...new Set(docs.map(x=>x.date.slice(0,4)))];
+ const d=managementDialog('workModal',`<div class="modal-head"><h2>Faturas da Moloni</h2><button data-close-dialog>Fechar</button></div>
  <p>Atualizado em ${esc(new Date(synced).toLocaleString('pt-PT'))}. Apenas consulta interna. ${esc(data.warnings.join(' '))}</p>
- <input id="moloniSearch" aria-label="Pesquisar faturas" placeholder="Cliente, NIF ou documento"><p role="status" id="moloniMsg"></p><div id="moloniDocs"></div>`);
- const search=d.querySelector('input');
- search.oninput=()=>{
-  const rows=docs.filter(x=>[x.entity,x.nif,x.series+'/'+x.number].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()));
-  d.querySelector('#moloniMsg').textContent=rows.length===1?'1 documento':rows.length+' documentos';
-  d.querySelector('#moloniDocs').innerHTML=table(['Cliente','Documento','Total','Estado'],rows.map(x=>`<tr><td>${esc(x.entity)}<br>${esc(x.date)}</td><td>${esc(x.series+'/'+x.number)}</td><td>${fmt(x.total)}</td><td>${x.status===1?'<button data-mol-pdf="'+x.id+'">Ver PDF</button>':x.status===0?'Rascunho':x.status===2?'Anulada':'Verificar'}</td></tr>`));
+ <p>Envio indica a primeira mensagem encontrada no Gmail com o PDF em anexo até 17/12/2026. Pode haver envios por outros canais. O período é o indicado no documento ou no email.</p>
+ <select aria-label="Ano de emissão"><option value="">Todos os anos</option>${years.map(y=>'<option>'+esc(y)+'</option>').join('')}</select>
+ <input id="moloniSearch" aria-label="Pesquisar faturas" placeholder="Cliente, NIF, documento, serviço ou período"><p role="status" id="moloniMsg"></p><div id="moloniDocs"></div>`);
+ const search=d.querySelector('input'),year=d.querySelector('select');
+ search.oninput=year.onchange=()=>{
+  const rows=docs.filter(x=>x.date.startsWith(year.value)&&[x.entity,x.nif,x.series+'/'+x.number,display(x.date),...info(x),...(x.lines||[]).flatMap(l=>[l.name,l.summary])].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()));
+  d.querySelector('#moloniMsg').textContent=rows.length+' documentos · '+rows.filter(x=>info(x)[1]).length+' com envio confirmado';
+  d.querySelector('#moloniDocs').innerHTML=table(['Cliente e emissão','Documento','Período de serviço','Envio por Gmail','Total','Estado'],rows.map(x=>{
+   const [period,sent]=info(x);
+   const detail=(x.lines||[]).map(l=>esc([l.name,l.summary].filter(Boolean).join(' | '))).join('<br>');
+   return `<tr><td>${esc(x.entity)}<br>${esc(display(x.date))}</td><td>${esc(x.series+'/'+x.number)}</td><td>${x.status===1?esc(period||'Sem indicação'):''}${detail?'<details><summary>Serviços</summary>'+detail+'</details>':''}</td><td>${x.status===1?esc(display(sent)):''}</td><td>${fmt(x.total)}</td><td>${x.status===1?'<button data-mol-pdf="'+x.id+'">Ver PDF</button>':x.status===0?'Rascunho':x.status===2?'Anulada':'Verificar'}</td></tr>`;
+  }));
  };
  search.oninput();
 }

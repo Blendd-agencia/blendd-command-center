@@ -15,7 +15,9 @@ def route(r):
  path=urlparse(r.request.url).path
  if urlparse(r.request.url).hostname!='qa.test' or '..' in path:return r.abort()
  if path.startswith('/api'):
-  if path=='/api/workspace':return r.fulfill(json=dict(data=data,user=dict(email='teste@example.org',expires_in=3600),revisions={}))
+  if path=='/api/workspace':return r.fulfill(json=dict(data=data,january={'history':{'123':['11/2026','2026-12-05']}},user=dict(email='teste@example.org',expires_in=3600),revisions={}))
+  if path=='/api/billing' and r.request.method=='POST' and r.request.post_data_json.get('action')=='catalog.read':
+   return r.fulfill(json={'synced':'2026-12-17','data':{'year':2026,'warnings':[],'invoices':[{'id':123,'entity':'Exemplo','number':'456','series':'M','total':123,'status':1,'date':'2026-12-01','lines':[{'name':'Exemplo'}]}]}})
   if path=='/api/billing':return r.fulfill(json=dict(account=dict(email='teste@example.org',profile=dict(company=data['clients'][1]['name'],contact='João')),docs=[dict(id='doc',number='TESTE/12345678',service='Gestão de campanhas',total=128000,paid=0,net=100000,tax=23,issued='2026-12-10',due='2027-01-10')]))
   if path!='/api/auth':return r.fulfill(json=[])
   return r.fulfill(status=401,json=dict(error='Sessão necessária'))
@@ -40,6 +42,12 @@ with sync_playwright() as pw:
   p.emulate_media(reduced_motion='reduce')
   p.goto('https://qa.test/workspace/#faturacao')
   p.wait_for_selector('[data-mol-op=read]')
+  assert '01/01/2027' in p.inner_text('.bill-summary')
+  p.click('[data-mol-op=read]')
+  p.wait_for_selector('#moloniDocs')
+  assert '11/2026' in p.inner_text('#moloniDocs') and '05/12/2026' in p.inner_text('#moloniDocs')
+  snap(str(w)+'history')
+  p.keyboard.press('Escape')
   if w<=900:
    p.click('#cc-menu');snap(str(w)+'drawer');p.keyboard.press('Escape')
    assert p.evaluate('document.activeElement.id')=='cc-menu'

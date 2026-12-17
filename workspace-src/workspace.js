@@ -7,7 +7,7 @@ function workspaceInit(){db.leads??=[];db.clients??=[];db.marketing??={};db.post
  Cloud.schedule();}
 const originalList=listPage;
 pages.vault=['◈','Cofre de palavras-passe','Acessos da equipa, organizados por empresa.'];pages.crm=['▦','CRM','Da primeira conversa à relação com o cliente.'];pages.clients=['◉','Clientes','Dados, serviços e trabalho organizado por cliente.'];pages.settings=['⚙','Dados e migração','Leva os teus registos e documentos para a nova instalação.'];
-function jump(p,c=area){area=c;company=c;page=p;clientId=null;query='';filter='Todos';financeTab='summary';render();window.scrollTo(0,0)}
+function jump(p,c=area){if(p==='billing'&&c==='Blendd'&&month<'2027-01')month='2027-01';area=c;company=c;page=p;clientId=null;query='';filter='Todos';financeTab='summary';render();window.scrollTo(0,0)}
 function prevMonth(m){const d=new Date(m+'-15T12:00:00');d.setMonth(d.getMonth()-1);return d.toISOString().slice(0,7)}
 function changeLabel(n,p){if(n==null||p==null)return 'Sem comparação disponível';if(p===0)return n===0?'Sem variação face ao mês anterior':'Mês anterior sem base de comparação';const v=(n-p)/Math.abs(p)*100;return `${v>0?'+':''}${v.toLocaleString('pt-PT',{maximumFractionDigits:1})}% face ao mês anterior`}
 function atMonth(m){const previous=month;month=m;const v=totals();month=previous;return v}

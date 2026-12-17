@@ -3,6 +3,7 @@ const seed=window.realSeed;
 let db=structuredClone(window.workspaceBootData.data);
 setupBilling(db,window.workspaceBootData.setup);
 setupDescriptions(db,window.workspaceBootData.descriptions);
+setupJanuary(db,window.workspaceBootData.january);
 const initialCompany=window.workspaceBootData.companySetup;
 if(initialCompany?.company==='Blendd'&&!db.companyProfiles.some(p=>p.company==='Blendd')){
  db.companyProfiles.push({...initialCompany,id:'company-Blendd',accounts:[],documents:[]});

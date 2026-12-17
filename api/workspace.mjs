@@ -8,12 +8,13 @@ export default async function handler(req,res){try{
  const rows=await sb('/rest/v1/cc_workspace_states?select=scope,payload,revision',{token:session.token});
  if(req.method==='GET'){
   const data=joinWorkspace(rows);
-  const rules=await sb('/rest/v1/cc_billing_setup?scope=in.(Blendd,description-Blendd)&select=scope,rules',{token:session.token});
+  const rules=await sb('/rest/v1/cc_billing_setup?scope=in.(Blendd,description-Blendd,january-Blendd)&select=scope,rules',{token:session.token});
   const setup=data.finance?.some(x=>x.billingSetup==='cycle1')?null:rules.find(r=>r.scope==='Blendd')?.rules;
+  const january=rules.find(r=>r.scope==='january-Blendd')?.rules;
   const descriptions=rules.find(r=>r.scope==='description-Blendd')?.rules;
   const companySetup=data.companyProfiles.some(p=>p.company==='Blendd')?null:
    (await sb('/rest/v1/cc_billing_setup?scope=eq.company-Blendd&select=rules',{token:session.token}))[0]?.rules;
-  return response(res,200,{data,setup,descriptions,companySetup,revisions:Object.fromEntries(rows.map(r=>[r.scope,r.revision])),vault:rows.find(r=>r.scope==='vault')?.payload||null,user:{email:session.user.email}});}
+  return response(res,200,{data,setup,descriptions,january,companySetup,revisions:Object.fromEntries(rows.map(r=>[r.scope,r.revision])),vault:rows.find(r=>r.scope==='vault')?.payload||null,user:{email:session.user.email}});}
  if(req.method==='POST'){sameOrigin(req,appOrigins());splitWorkspace(req.body?.data);return response(res,200,{valid:true});}
  if(req.method!=='PUT')throw new HttpError(405,'Método não permitido.');sameOrigin(req,appOrigins());const body=req.body||{};uuid(body.operation_id);
  const changes=[];

@@ -14,6 +14,7 @@ const WorkspaceNavigation=(()=>{
   area=choice(v.area,['Todas','Blendd','UP'],'Todas');company=choice(v.company,['Todas','Blendd','UP'],area);
   page=choice(v.page,[...Object.keys(pages),'integrations'],'overview');if(page==='integrations'&&area!=='Blendd')page='overview';
   if(/^\d{4}-(0[1-9]|1[0-2])$/.test(v.month))month=v.month;
+  if(page==='billing'&&area==='Blendd'&&month<'2027-01')month='2027-01';
   clientId=db.clients.some(c=>c.id===v.clientId&&!c.archived)?v.clientId:null;
   clientTab=choice(v.clientTab,Object.keys(clientTabs),'overview');
   const hashClient=new URLSearchParams(location.hash.slice(1)).get('cliente');
