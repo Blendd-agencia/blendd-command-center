@@ -90,3 +90,12 @@ test('bloqueia marcadores incompletos antes de contactar a Moloni',()=>{
   assert.equal(draft(b,day,config),undefined);
  }
 });
+import {setupDescriptions} from '../lib/billing-setup.mjs';
+test('configuração inicial respeita as edições do administrador e mantém o ciclo desligado',()=>{
+ const db={finance:[{...a,clientId:'c',billing:{include:false,description:'',serviceMonth:'current'}}],clients:[{id:'c',company:'Blendd'}]};
+ const rules={items:[{id:'a',clientId:'c',period:'current',before:'',language:'en',description:'Digital Marketing | [mês atual]'}]};
+ const b=db.finance[0].billing;
+ b.description='Alteração';setupDescriptions(db,rules);assert.equal(b.description,'Alteração');
+ b.description='';setupDescriptions(db,rules);assert.equal(db.clients[0].communicationLanguage,'en');assert.equal(b.description,rules.items[0].description);assert.equal(b.include,false);
+ b.description='';setupDescriptions(db,rules);assert.equal(b.description,'');
+});
