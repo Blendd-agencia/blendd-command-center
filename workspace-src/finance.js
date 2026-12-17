@@ -112,7 +112,7 @@ function financeBillingView(){
  const sum=k=>fmt(ready.reduce((v,[a,p])=>v+p[k],0)/100);
  const date=s=>s?s.split('-').reverse().join('/'):'—';
  return `<div class="fin-billing-banner"><div><span class="eyebrow">FATURAÇÃO · ${esc(finMonthLabel())}</span><h2>${ready.length} de ${plans.length} serviços prontos para revisão</h2><p>Base ${sum('net')} · IVA ${sum('vat')} · Total previsto ${sum('total')}</p></div><button class="primary" data-fin-tab="retainers">Gerir avenças →</button></div>
- <div class="notice">O mês selecionado é o da emissão. O período do serviço é definido na ficha do cliente. Os valores introduzidos são considerados sem IVA. A emissão e o envio estão desligados. <button data-cycle-check="1">Consultar registos</button> ${company==='Blendd'?'<button data-cycle-connect="1">Ligar Moloni</button> <button type="button" data-show-client-demo>Prévia de emails e área de cliente</button>':''}<span role="status" id="cycleStatus"></span></div>
+ <div class="notice">O mês selecionado é o da emissão. O período do serviço é definido na ficha do cliente. Os valores introduzidos são considerados sem IVA. A emissão e o envio estão desligados. <button data-cycle-check="1">Consultar registos</button> ${company==='Blendd'?'<button data-cycle-connect="1">Ligar Moloni</button> <a class="button" href="/cliente.html#gestao" target="_blank" rel="noopener">Clientes e faturas de teste ↗</a> <button type="button" data-show-client-demo>Prévia de emails e área de cliente</button>':''}<span role="status" id="cycleStatus"></span></div>
  <section class="card">${head('Revisão por serviço','Abre a ficha para corrigir os dados ou incluir o serviço no ciclo.')}
  ${table(['CLIENTE / PERÍODO DE SERVIÇO','BASE / TOTAL','EMISSÃO / VENCIMENTO','ESTADO E PENDÊNCIAS',''],plans.map(([a,p])=>`<tr><td><strong>${esc(a.name)}</strong><br>${esc(finMonthLabel(p.period))}<br>${esc(p.service||FIN_KINDS[a.kind].singular)}${p.hours!=null?'<br>'+esc(String(p.hours))+' h × '+fmt(p.rate):''}</td><td>${fmt(p.net/100)}<br>${p.issues.length?'—':fmt(p.total/100)}</td><td>${date(p.date)}<br>${date(p.expiration)}</td><td><strong>${p.excluded||(p.ready?'Pronto para revisão':'Por completar')}</strong><br>${esc(p.issues.join(', '))}<span data-draft-period="${esc(p.period)}" data-draft-id="${esc(a.id)}"></span></td><td><button data-fin-edit="${esc(a.id)}">Editar</button>${p.manual?'<button data-order-for="'+esc(a.id)+'">'+(p.po?esc(p.po):'Adicionar nota')+'</button>':''}<button data-mail-for="${esc(a.id)}">Ver email</button></td></tr>`))}</section>`;
 }
@@ -210,4 +210,5 @@ function finSettlementButton(account,entry){
  const label=['Pago','Recebido'].includes(entry.status)?entry.status+' · desfazer':FIN_KINDS[account.kind].side==='Receita'?'Marcar recebido':'Marcar pago';
  return '<button data-fin-settle="'+esc(account.id)+'">'+label+'</button>';
 }
+
 

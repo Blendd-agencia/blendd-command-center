@@ -1,3 +1,4 @@
+import portal from '../lib/portal-api.mjs';
 import {exchangeCode} from '../lib/moloni-authorization.mjs';
 import {identify,response,failure} from '../lib/supabase.mjs';
 import {backendConfig,appOrigins} from '../lib/config.mjs';
@@ -30,6 +31,7 @@ async function refresh(){
 }
 export default async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store');
+ if(req.query?.portal==='1')return portal(req,res);
  try{
   if(req.method==='POST'){
    sameOrigin(req,appOrigins());
@@ -83,3 +85,4 @@ export default async function handler(req,res){
   return response(res,result.review?502:200,result);
  }catch(e){failure(res,e instanceof HttpError?e:new HttpError(503,'Verificar a configuração e os rascunhos do Moloni.'))}
 }
+
