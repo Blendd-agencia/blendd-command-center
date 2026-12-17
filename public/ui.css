@@ -1,0 +1,355 @@
+/* Shared interaction and layout primitives */
+:root{--cc-bg:#f4f6fa;--cc-ink:#152339;--cc-secondary:#526176;--cc-line:#dce3ed;--cc-action:#006b91;--cc-tint:#e5f5fb}
+html{scroll-padding-block:78px 40px}
+html body :is(button,input,textarea,select,summary,a,[tabindex]):focus-visible{outline:3px solid #0879b0!important;outline-offset:3px;box-shadow:0 0 0 3px white!important}
+html body :is(button,a,summary){touch-action:manipulation}
+html body :is(input,textarea,select){min-width:0;max-width:100%}
+html body :is(button,summary){cursor:pointer;line-height:1.35}
+html body button:disabled{cursor:not-allowed}
+html body button[aria-busy=true]{cursor:progress}
+html body button:hover{transform:none}
+html body :is(dialog,main,aside,form,article,section,h1,h2,h3,p,label,td,dd){overflow-wrap:anywhere;min-width:0}
+html body dialog{max-width:calc(100vw - 24px);max-height:92dvh;overscroll-behavior:contain}
+html body dialog::backdrop{background:#0d192d80}
+html:has(dialog[open]){overflow:hidden}
+body:not(.cc-portal){--blue:var(--cc-action);--muted:var(--cc-secondary);--line:var(--cc-line);--ink:var(--cc-ink);--paper:var(--cc-bg)}
+body:not(.cc-portal) button.primary,body.cc-app .primary{color:white!important;background:var(--cc-action)!important;border-color:transparent!important;box-shadow:none}
+body:not(.cc-portal) button.primary:hover{background:#005878!important}
+body:not(.cc-portal) :is(input:not([type=checkbox],[type=radio]),select,textarea):not([multiple]){border-color:#b9c6d6;border-radius:10px;box-shadow:none}
+body:not(.cc-app,.cc-portal) #login{border:1px solid var(--cc-line);box-shadow:0 12px 40px #192e4e0a;border-radius:20px}
+body:not(.cc-app,.cc-portal) #login h1{font-size:clamp(25px,4vw,32px);line-height:1.15}
+.skip-main{position:fixed;left:8px;top:-150px;background:white;padding:12px;z-index:2000}
+.skip-main:focus{top:8px}
+.cc-app{font-variant-numeric:tabular-nums;background:var(--cc-bg);--rail:242px}
+.cc-app #cc-sidebar{position:fixed;display:flex;flex-flow:column;inset:0 auto 0 0;width:var(--rail);height:100dvh;padding:22px 14px 14px;background:#fff;border-right:1px solid var(--cc-line);z-index:80;overflow:hidden}
+.cc-app .shell{margin-left:var(--rail);min-width:0}
+.cc-app #cc-sidebar .brand{display:flex;align-items:center;margin:0 0 20px;gap:10px;padding:0 9px;color:var(--cc-ink);font-size:17px}
+.cc-app .brand .mark{font-size:39px;letter-spacing:-3px}
+.cc-app #cc-sidebar .workspace,.cc-app #cc-sidebar .signal,.cc-app .label .icon,.cc-app #companies:has(.area-label),.cc-app #subtitle:empty{display:none}
+.cc-app .nav-label,.cc-app #nav .nav-divider{display:block;color:#54647b;letter-spacing:1.25px;font-size:11px;margin:12px 12px 8px;line-height:1.5}
+.cc-app #nav{display:block;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:3px 4px;scrollbar-width:thin}
+.cc-app #nav button,.cc-app #nav button.nav-back{display:flex;width:100%;text-align:left;justify-content:flex-start;align-items:center;min-height:42px;white-space:normal;gap:11px;border:0;border-radius:9px;padding:10px 11px;margin:2px 0;background:none;color:#405169;font-size:14px!important;font-weight:550;box-shadow:none}
+.cc-app #nav button.nav-back{color:var(--cc-action);border-bottom:1px solid var(--cc-line);border-radius:0;margin:0 0 13px}
+.cc-app #nav button:hover{background:#eef3f8;color:#14243b}
+.cc-app #nav button.active{background:#14263f;color:white;font-weight:650}
+.cc-app #nav svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.cc-app #nav button.active svg{color:#7bdefd}
+.cc-app #nav button.settings-nav{margin-top:9px!important}
+.cc-app #cc-sidebar .side-bottom{margin-top:8px;padding:0 6px}
+.cc-app #cc-sidebar .users{margin:0;padding:14px 3px 2px}
+.cc-app .shell>header{height:60px;background:#fff;display:flex;align-items:center;gap:14px;border-color:var(--cc-line);padding:0 clamp(20px,2.4vw,42px)}
+.cc-app .shell #crumb,.cc-app .header-right>span{font-size:13px;color:#526176}
+.cc-app .header-right{margin-left:auto;display:flex;gap:12px;align-items:center}
+.cc-app .header-right button,.cc-app #cc-menu,.cc-app .cc-close{font-size:13px;min-height:36px;padding:7px 12px;border:1px solid var(--cc-line);border-radius:9px;white-space:nowrap;background:white;color:#24354a}
+.cc-app #cc-menu,.cc-app .cc-close,.cc-shade[hidden]{display:none}
+.cc-app #main{max-width:1640px;padding:clamp(20px,2.25vw,40px);margin:auto}
+.cc-app #main .heading{gap:16px;flex-wrap:wrap;align-items:center}
+.cc-app #main .heading>div{flex:1 1 300px;min-width:0}
+.cc-app #title{font-size:clamp(26px,2.35vw,36px);line-height:1.18;letter-spacing:-.04em;margin:0}
+.cc-app #subtitle{font-size:14px;color:var(--cc-secondary);margin:5px 0 0;line-height:1.45}
+.cc-app #main .toolbar{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:18px 0;flex-wrap:wrap}
+.cc-app #main .toolbar:not(:has(.period:not([hidden]),[data-company])){display:none}
+.cc-app .period:not([hidden]){margin-left:auto;padding:3px;display:flex;align-items:center;justify-content:space-between;border:1px solid var(--cc-line);border-radius:11px;background:white}
+.cc-app #month{font-size:14px;font-weight:600;white-space:nowrap}
+.cc-app .period button{min-width:36px;min-height:36px;padding:4px}
+.cc-app #companies button{color:#334963;font-size:13px}
+.cc-app #companies button.active{color:var(--cc-action);box-shadow:0 1px 5px #1828451a}
+.cc-app #main .primary,.cc-app dialog .primary{min-height:42px;border-radius:10px;padding:11px 17px;font-size:14px}
+.cc-app #content :is(.card,.kpi,.client-panel,.company-entry,.portal-card,.integration-card){border-radius:15px;box-shadow:0 2px 5px #1e324305;border:1px solid var(--cc-line);min-width:0}
+.cc-app #content :is(.grid,.kpis,.client-grid,.company-cards,.integration-grid,.fin-bottom-grid){gap:16px;min-width:0}
+.cc-app :is(.grid,.kpis,.client-grid,.fin-form-grid,.card-head,.client-toolbar,.toolbar,.heading,.row,.modal-head,.modal-actions,.attention,.fin-list-tools,.client-heading,.client-tabs,.integration-grid)>*{min-width:0}
+.cc-app #content .kpi{padding:20px 22px}
+.cc-app #content .kpi strong{font-size:clamp(24px,2.2vw,34px);line-height:1.25;letter-spacing:-.04em}
+.cc-app #content .kpi.featured{background:#14263f!important;color:white!important;border-color:#14263f}
+.cc-app #content .kpi.featured :is(strong,small,.label){color:#fff}
+.cc-app #content .kpi.featured small{color:#c9e8f8}
+.cc-app :is(.kpi .label,.kpi small,.card-head small,.client-toolbar p,.client-card p,.client-card small,.fin-footnote,.alert-item p,.fin-form-help,.muted,.empty,.notice){color:var(--cc-secondary)}
+.cc-app #content .card-head{gap:10px;flex-wrap:wrap;padding:19px 21px}
+.cc-app .card-head h2{font-size:18px;line-height:1.3}
+.cc-app .card-head small{display:block;font-size:13px;line-height:1.45;margin-top:4px}
+.cc-app .table-wrap,.cc-app .plan-scroll,.cc-app .kanban{max-width:100%;overflow:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+.cc-app .table-wrap table :is(td,th){font-variant-numeric:tabular-nums}
+.cc-app .table-wrap th{color:#51647a;font-size:11px;letter-spacing:.045em;background:#f7f9fc}
+.cc-app .table-wrap td{color:#26354b;font-size:14px}
+.cc-app .table-wrap tbody tr:hover{background:#f6fafc}
+.cc-app #content .client-card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:10px;padding:22px}
+.cc-app .client-card :is(h2,p,.section-bottom,strong,.client-services){margin:0;max-width:100%;white-space:normal}
+.cc-app .client-card strong{margin-top:auto;padding-top:10px}
+.cc-app .client-card .section-bottom{width:100%;color:var(--cc-action)}
+.cc-app #content .client-card:hover{border-color:#6695b4;background:#fcfeff}
+.cc-app .empty button{color:var(--cc-action);text-decoration:underline}
+.cc-app #cloudBanner.cc-saved{display:none}
+.cc-app:not(.workspace-loading) #cloudBanner:not(.cloud-error){top:9px;bottom:auto;left:50%;pointer-events:none;border-radius:9px}
+.cc-app #cloudBanner.cloud-error{max-height:45dvh;overflow:auto;border-radius:12px;width:min(620px,92vw);padding:16px}
+.cc-app #toast{max-width:calc(100vw - 32px);overflow-wrap:anywhere}
+
+#clientPortal .cc-split{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:76vh}
+#clientPortal .cc-split .portal-nav{position:static;display:flex;flex-flow:column nowrap;justify-content:flex-start;align-items:stretch;background:#0c0b10;padding:22px 14px;gap:7px;max-width:none;width:100%;margin:0;overflow:auto}
+#clientPortal .cc-split .portal-nav button{white-space:normal;text-align:left;background:transparent;border:0;color:#e5e4ec;border-radius:9px;padding:13px}
+#clientPortal .cc-split .portal-nav button.active{background:#292831;color:#fff;box-shadow:inset 3px 0 #f10c81}
+#clientPortal .cc-split main{min-width:0;width:100%;overflow:auto}
+@media(max-width:760px){#clientPortal .cc-split{display:block}#clientPortal .cc-split .portal-nav{padding:8px;display:grid;grid-template-columns:repeat(2,1fr);gap:3px}#clientPortal .cc-split .portal-nav button{padding:9px;font-size:12px}}
+.cc-app .bill-summary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;padding:22px;background:#fff;border:1px solid var(--cc-line);border-radius:16px}
+.cc-app .bill-summary h2{margin:10px 0 6px;font-size:clamp(19px,1.65vw,25px);line-height:1.28;letter-spacing:-.03em}
+.cc-app .bill-summary p{margin:0;color:#526176;display:flex;gap:6px 16px;flex-wrap:wrap;font-size:14px}
+.cc-app .mode-label{font-size:12px;line-height:1.4;background:#fff1cf;color:#754306;padding:6px 10px;display:inline-block;border-radius:7px;font-weight:650}
+.cc-app .bill-tools{display:flex;gap:10px;flex-wrap:wrap}
+.cc-app .bill-tools button,.cc-app #main[data-page] button{border:1px solid var(--cc-line);border-radius:10px;padding:11px 16px;min-height:42px}
+.cc-app .bill-more{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 3px;color:#51647a;font-size:13px}
+.cc-app .bill-more details{position:relative;flex:none}
+.cc-app .bill-more summary{padding:10px;font-weight:650;color:#005e83;border-radius:8px}
+.cc-app .bill-more summary:hover{background:#e2ebf4}
+.cc-app .bill-more details>div{position:absolute;z-index:16;right:0;top:100%;width:min(292px,88vw);background:white;box-shadow:0 12px 35px #0f244629;border:1px solid var(--cc-line);border-radius:12px;padding:6px}
+.cc-app .bill-more :is(a,button){display:flex;align-items:center;justify-content:flex-start;text-align:left;width:100%;padding:11px;min-height:40px;font-size:14px;font-weight:550;line-height:1.35;color:#182a40;text-decoration:none;border:none;border-radius:7px;box-shadow:none}
+.cc-app .bill-more :is(a,button):hover{background:#edf4fa}
+.cc-app #cycleStatus:not(:empty){padding:12px 15px;background:#e5f4fc;border-radius:9px;color:#164465;margin-bottom:12px}
+.cc-app .bill-services .table-wrap table{table-layout:fixed;width:100%;min-width:0}
+.cc-app .bill-services .table-wrap :is(td,th){white-space:normal;text-align:left;padding:14px 12px;line-height:1.55;vertical-align:top}
+.cc-app .bill-services .table-wrap :is(td,th):first-child{width:24%;padding-left:20px}
+.cc-app .bill-services .table-wrap :is(td,th):nth-child(2){width:15%}
+.cc-app .bill-services .table-wrap :is(td,th):nth-child(3){width:16%}
+.cc-app .bill-services .table-wrap :is(td,th):nth-child(5){width:19%}
+.cc-app .bill-services .bill-actions button{display:block;color:#006187;font-size:13px;text-align:left;padding:6px 9px;width:fit-content;border-radius:7px;min-height:32px;white-space:normal;border:none;background:none;box-shadow:none}
+.cc-app .bill-services .bill-actions button:first-child{background:var(--cc-tint);color:#00516f}
+.cc-app .bill-services .bill-actions button:hover{text-decoration:underline}
+.cc-app #moloniMsg a,.cc-app #workError:not(:empty){display:block;padding:12px;margin:12px 0;border-radius:8px;background:#fff0eb;color:#952b17}
+.cc-app .fin-form-grid label,.cc-app .fin-form-grid .fin-wide{min-width:0}
+.cc-app .fin-form-grid select{width:100%;text-overflow:ellipsis}
+.cc-app :is(.modal-actions,.fin-drawer-footer,.fin-drawer-footer>div){gap:10px;flex-wrap:wrap}
+.cc-app :is(.modal-actions,.fin-drawer-footer) button:not(.primary){border:1px solid var(--cc-line);border-radius:10px}
+.cc-app #content .fin-tabs,.cc-app #content .client-tabs{display:flex;overflow:auto;max-width:100%;scrollbar-width:thin}
+.cc-app #content :is(.fin-tabs,.client-tabs) button{flex:none;white-space:nowrap;min-height:42px}
+.cc-app :is(.client-toolbar,.fin-list-tools,.fin-list-heading,.client-heading){flex-wrap:wrap;gap:12px}
+.cc-app :is(.client-toolbar,.fin-list-tools,.fin-list-heading,.client-heading) :is(input,select){max-width:100%}
+.cc-app .client-toolbar input{margin-left:auto}
+.cc-app .kanban-column{min-width:235px}
+.cc-app #main .grid:has(.attention){grid-template-columns:minmax(0,1.42fr) minmax(345px,1fr)}
+.cc-app .attention .alert-item>div{min-width:0}
+.cc-app .attention button{color:#005f85;background:#edf6fb;border:0;border-radius:9px;min-height:36px;padding:8px 13px}
+.cc-app .attention .alert-item{padding:14px 18px}
+.cc-app .chart .axis{color:#526176}
+.cc-app .chart .bar:not(.exp){background:#00749c}
+.cc-app .chart .bar.exp{background:#596479}
+.cc-app .legend span:first-child i{background:#00749c}
+.cc-app .legend i.exp{background:#596479}
+@media(max-height:760px){.cc-app #cc-sidebar .side-bottom{display:none}.cc-app #cc-sidebar .brand{margin-bottom:5px}.cc-app #cc-sidebar{padding-top:12px}}
+@media(max-width:1180px){
+ .cc-app{--rail:220px}
+ .cc-app #main .grid:has(.attention){display:flex;flex-direction:column}
+ .cc-app #main .grid>.card:has(.attention){order:-1}
+ .cc-app #content .client-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cc-app .bill-services .table-wrap :is(table,tbody){display:block;width:100%}
+ .cc-app .bill-services .table-wrap thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .cc-app .bill-services .table-wrap tr{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:18px;border-top:1px solid var(--cc-line)}
+ .cc-app #main .bill-services .table-wrap tr td{width:auto;border:none;display:block;padding:0;line-height:1.5;font-size:14px}
+ .cc-app .bill-services td:first-child,.cc-app .bill-services td:nth-child(4),.cc-app .bill-services td:last-child{grid-column:1/-1}
+ .cc-app .bill-services td[data-label]:before{display:block;content:attr(data-label);font-weight:550;color:#55667b;font-size:12px;margin-bottom:3px}
+ .cc-app .bill-services td:first-child strong{font-size:17px}
+ .cc-app #main .bill-services .table-wrap tr .bill-actions{display:flex;gap:5px;flex-wrap:wrap}
+ .cc-app .bill-services .bill-actions button{min-height:40px}
+}
+@media(max-width:900px){
+ .cc-app .shell{margin:0}
+ .cc-app #cc-sidebar{display:none}
+ .cc-app.cc-open{overflow:hidden}
+ .cc-app.cc-open #cc-sidebar{display:flex;z-index:101;width:min(315px,88vw);padding:16px 13px}
+ .cc-app.cc-open #cc-sidebar .brand{display:none}
+ .cc-app #cc-sidebar .side-bottom{display:none}
+ .cc-app #nav button{min-height:46px}
+ .cc-app #cc-menu,.cc-app .cc-close{display:block;min-height:40px}
+ .cc-app .cc-close{align-self:flex-end}
+ .cc-app .cc-shade:not([hidden]){display:block;position:fixed;inset:0;z-index:100;background:#0d192d80;width:100%;height:100%;border-radius:0}
+ .cc-app .shell>header{height:60px;padding:0 14px;gap:8px;position:sticky;top:0;z-index:20}
+ .cc-app .header-right>span{display:none}
+ .cc-app .header-right{gap:7px}
+ .cc-app .header-right button{padding:8px 10px;min-height:40px}
+ .cc-app #main{padding:20px 16px}
+ .cc-app #content :is(.grid,.kpis,.company-cards){grid-template-columns:minmax(0,1fr)}
+ .cc-app #content .overview-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .cc-app #content .overview-kpis .kpi.featured{grid-column:1/-1;order:-1}
+ .cc-app #content .overview-kpis .kpi{padding:14px;margin:0}
+ .cc-app #content .overview-kpis .kpi strong{font-size:clamp(18px,4.7vw,24px);letter-spacing:-.03em}
+ .cc-app #content .overview-kpis .kpi.featured strong{font-size:27px}
+ .cc-app .kpi small,.cc-app .kpi .label{font-size:12px}
+ .cc-app .table-wrap :is(td,th){padding:12px}
+ .cc-app #main .toolbar{margin:14px 0}
+ .cc-app .heading #addTop{min-height:42px}
+ .cc-app :is(.modal-head,.fin-drawer-head){align-items:flex-start;gap:12px}
+ .cc-app :is(.modal-head,.fin-drawer-head) button{min-width:40px;min-height:40px}
+ .cc-app .client-tabs,.cc-app .fin-tabs{padding-block:3px}
+ .cc-app #main .toolbar:has(.area-label){justify-content:flex-start}
+ .cc-app #main .toolbar:has(.area-label) .period{margin:0}
+ .cc-app:not(.workspace-loading) #cloudBanner:not(.cloud-error){top:auto;bottom:10px;font-size:12px;padding:8px 12px;width:max-content}
+}
+@media(max-width:680px){
+ .cc-app #crumb{display:none}
+ .cc-app #main .heading{gap:12px}
+ .cc-app #main .toolbar .period{margin:0;width:100%}
+ .cc-app #companies{width:100%;display:flex;justify-content:space-between;max-width:100%;padding:3px}
+ .cc-app #companies button{padding:7px 8px;min-height:38px;white-space:normal}
+ .cc-app #content :is(.client-grid,.integration-grid,.fin-bottom-grid,.fin-choice-grid,.billing-facts),.cc-app .fin-form-grid,.cc-app #fields{grid-template-columns:minmax(0,1fr)}
+ .cc-app #content .card-head,.cc-app .bill-summary{padding:16px}
+ .cc-app .bill-summary{gap:14px}
+ .cc-app .bill-tools{width:100%;display:grid;grid-template-columns:minmax(0,1fr)}
+ .cc-app .bill-more{font-size:12px}
+ .cc-app .bill-more span{max-width:48%}
+ .cc-app .client-toolbar input{margin:0;width:100%}
+ .cc-app :is(.card-head,.fin-list-tools,.fin-list-heading,.client-toolbar,.modal-actions) button{white-space:normal;max-width:100%;min-height:40px}
+ .cc-app .attention .alert-item{gap:9px;padding:12px}
+ .cc-app .alert-item .alert-icon{display:none}
+ .cc-app #main .attention .alert-item{display:flex;align-items:center}
+ .cc-app .alert-item button{margin-left:auto}
+ .cc-app .chart{min-width:405px}
+ .cc-app .card:has(>.chart){overflow:auto}
+ .cc-app .fin-drawer-footer>div{display:flex;width:100%}
+ .cc-app .fin-drawer-footer button{flex:auto}
+ .cc-app #content :is(.notice,.fin-footnote,.card-head small){font-size:13px}
+ .cc-app :is(.modal-actions,.fin-drawer-footer){position:static}
+ html body :is(input,select,textarea):not([type=checkbox],[type=radio]){font-size:16px!important}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+.cc-app .attention .alert-item button{flex:none!important;width:auto!important;min-width:65px;white-space:nowrap;line-height:1.35}
+.cc-app .attention .alert-item>div{flex:1}
+.cc-app #content .chart{grid-template-columns:max-content minmax(0,1fr);column-gap:12px}
+.cc-app .axis span{white-space:nowrap}
+.cc-app #content .chart .bar.light{background:#606d85}
+.cc-app #content .legend i.exp{background:#606d85}
+.cc-app .bar-group span,.cc-app #content :is(.legend,.fin-tabs button,.fin-tabs button span,.fin-legend,.fin-area p,.fin-areas small,.fin-area-top,.fin-metrics label,.fin-metrics small,.fin-overline,.fin-area-bottom,.fin-source,.fin-line,.fin-list-heading p,.fin-list-total small,.fin-table-foot,td small,.notice p,.empty-column){color:#536279}
+.cc-app #content .fin-tabs button.selected{color:#005d80;border-color:#00759a}
+.cc-app #main .fin-area,.cc-app #main .fin-metrics{border-radius:14px;border-color:#dbe2eb}
+.cc-app #main .fin-metrics>div:last-child{background:#e5f2f9;color:#184767}
+.cc-app #content :is(.fin-area,.fin-metrics>div,.fin-line,.fin-area-top){min-width:0;overflow-wrap:anywhere}
+.cc-app[data-page=settings] #main .toolbar,.cc-app[data-page=companyProfile] #main .toolbar,.cc-app[data-page=vault] #main .toolbar,.cc-app[data-page=integrations] #main .toolbar{display:none}
+.cc-app:is([data-page=settings],[data-page=companyProfile],[data-page=vault],[data-page=integrations]) #main .heading{margin-bottom:20px}
+.cc-app[data-page=billing] #main .heading #addTop{color:var(--cc-action)!important;background:white!important;border:1px solid #c0cfdd!important}
+.cc-app .filters{max-width:100%;flex-wrap:wrap}
+.cc-app .filters>*{min-width:0}
+.cc-app #content .bill-actions button{white-space:normal}
+.cc-app #content .bill-services th:last-child:empty:after{content:"AÇÕES"}
+.cc-app .bill-more{position:relative;z-index:5}
+.cc-app #main .bill-more summary{min-height:40px}
+.cc-app .bill-more div{max-height:min(350px,60dvh);overflow:auto}
+.cc-app .bill-more details summary:focus-visible{outline-offset:0!important}
+.cc-app .grid .alert-item p{line-height:1.45}
+.cc-app #content .card .empty{color:var(--cc-secondary)}
+.cc-app #main .bill-services td button{max-width:100%}
+.cc-portal .page>aside{overflow:auto;top:0;overscroll-behavior:contain}
+.cc-portal:has(#portal-menu.open){overflow:hidden}
+.cc-portal #app .pick .selection-count{position:static;transform:none;width:auto;z-index:auto;display:inline;color:#343141;background:none;padding:0;border-radius:0;font-size:13px;font-weight:600;max-width:100%}
+.cc-portal :is(.row,.actions,.grid,.cards,.line,.page)>*{min-width:0}
+.cc-portal .error{background:#fff1f4;padding:12px;border-radius:10px}
+.cc-portal .error:empty{display:none}
+.cc-portal .link{min-height:38px;min-width:42px;padding:8px 6px;color:#a30656}
+.cc-portal :is(.link,.ghost):hover{text-decoration:underline}
+.cc-portal .docs td:first-child input{height:20px;width:20px;vertical-align:middle}
+.cc-portal .docs td small,.cc-portal .line small,.cc-portal .muted{color:#595667}
+.cc-portal .docs th{color:#534f5e}
+.cc-portal .wrap> .row h1{margin-bottom:0}
+.cc-portal .wrap>.row{margin-bottom:20px}
+.cc-portal .card b{font-variant-numeric:tabular-nums}
+.cc-portal .card:not(:first-child) small{color:#565365}
+.cc-portal .card:first-child small{color:#e6e5ec}
+.cc-portal #portal-menu :focus-visible{outline-color:#ff86c0!important}
+.cc-portal .panel .actions{gap:8px}
+.cc-portal .panel .actions button,.cc-portal .panel form button{white-space:normal}
+.cc-portal .page .docs td{overflow-wrap:anywhere}
+.cc-portal .docs{width:100%}
+.cc-portal .page .panel{min-width:0}
+@media(min-width:721px){.cc-portal .page .panel:has(.docs){overflow:auto}.cc-portal .page .docs{min-width:690px}}
+@media(max-width:680px){
+ .cc-app #main .filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px 16px}
+ .cc-app #main .filters input{width:100%;grid-column:1/-1}
+ .cc-app #main .filters :is(select,button){width:100%;min-width:0;white-space:normal;padding-inline:8px}
+ .cc-app #main .fin-tabs{gap:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:12px;background:#e5ebf3;padding:4px;overflow:visible;margin:0 0 16px}
+ .cc-app #main .fin-tabs button{font-size:13px;white-space:normal;line-height:1.2;padding:8px 6px;min-height:42px;border-radius:9px;border:none;position:static}
+ .cc-app #main .fin-tabs button:first-child{grid-column:1/-1}
+ .cc-app #main .fin-tabs button.selected{background:#fff;box-shadow:0 1px 5px #1c344f12}
+ .cc-app .fin-tabs button span{margin-left:3px;padding:0;border:0}
+ .cc-app #main .fin-areas{display:grid;grid-template-columns:minmax(0,1fr)}
+ .cc-app #main .fin-areas .fin-area{padding:16px}
+ .cc-app #main .fin-metrics strong{font-size:clamp(18px,4.7vw,23px)}
+ .cc-app #main .fin-metrics>div{padding:14px}
+ .cc-app #main .fin-metrics :is(label,small){line-height:1.4}
+ .cc-portal .wrap>.row{align-items:flex-start}
+ .cc-portal .wrap h1{font-size:25px;line-height:1.2}
+ .cc-portal .page .card b{font-size:clamp(16px,4.6vw,21px)}
+ .cc-portal .page .card:first-child b{font-size:25px}
+ .cc-portal .pick{padding:10px 12px}
+ .cc-portal .docs td:first-child input{height:24px;width:24px}
+ .cc-portal .docs td:last-child{display:flex;gap:12px}
+ .cc-portal .docs td:last-child .link{background:#fbecf3;border-radius:10px;padding:8px 12px;min-height:42px}
+ .cc-portal .docs td:last-child .link:last-child{background:#f1f1f6;color:#242337}
+}
+/* Preview content stays separate from the administration shell. */
+body.cc-app #clientPortal{padding:0;background:#f6f6f9}
+#clientPortal .cc-client-side{min-width:0;background:#0c0b10;color:white}
+#clientPortal .cc-client-side .portal-top{display:block;position:static;width:auto;padding:28px 22px 4px;background:none;color:white;height:auto}
+#clientPortal .cc-client-side .portal-client-name{margin:18px 0 0;display:block;font-size:15px;color:white;overflow-wrap:anywhere}
+#clientPortal .cc-split .portal-main{align-self:start;margin:0 auto;padding:clamp(16px,2.4vw,36px);max-width:1380px}
+#clientPortal .portal-demo{background:#24232c;color:white;min-height:0;font-size:13px;padding:12px 20px}
+#clientPortal .portal-demo button{background:transparent;color:white;font-size:13px;border:1px solid #93929c;min-height:38px;border-radius:9px}
+#clientPortal .portal-demo button:hover,#clientPortal .portal-demo [data-portal-exit]{background:white;color:#211f28}
+#clientPortal .portal-hero{background:#17161e;border-radius:16px;border-left:5px solid #ef0d7b}
+#clientPortal .portal-hero h1{font-size:clamp(26px,3vw,40px)}
+#clientPortal .portal-empty,#clientPortal .portal-card p{color:#5d5a68}
+#clientPortal .cc-split .portal-nav button:hover{background:#25242b}
+.cc-app #content .client-heading [data-client-edit]{color:white;background:#00688e}
+.cc-app #content .client-heading [data-client-back]{color:#005d80;box-shadow:none;border:0;padding-inline:0;background:transparent}
+.cc-app #content .client-heading>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cc-app #content .client-panel dt,.cc-app #main .fin-area-top,.cc-app #content .fin-overline span,.cc-app dialog label,.cc-app .fin-form-section h3{color:#4a5b70}
+.cc-app #content .client-panel dd{margin-inline:0;white-space:normal}
+.cc-app #main:has(.fin-list-tools) #addTop{display:none}
+.cc-app #content .fin-list-tools button.primary{background:var(--cc-action)!important;color:white!important}
+.cc-app #main :is(.fin-area,.fin-metrics>div,.fin-list-total,.kpi) strong{white-space:normal;overflow-wrap:anywhere}
+.cc-app #main .fin-metrics .net strong:not(.negative){color:#134462}
+.cc-app .fin-list-tools .fin-search{min-width:0}
+.cc-app .fin-list-tools .fin-search input{width:100%;min-width:0}
+.cc-app .fin-form-section .fin-form-grid{row-gap:16px}
+.cc-app #main .card-head button,.cc-app #main .client-heading button{border-radius:9px}
+.cc-app #main .fin-tabs button{font-weight:600}
+.cc-app #main .fin-tabs button:not(.selected):hover{background:#e8eef5;color:#1c344f}
+body:not(.cc-portal) #app>main{min-width:0}
+body:not(.cc-portal) #app #content{min-width:0;overflow:auto}
+body:not(.cc-portal) #login :is(.muted,.eyebrow){color:#53647a}
+body:not(.cc-portal) #app #nav button{min-height:42px}
+body:not(.cc-portal) #app th{color:#4a5a71}
+body:not(.cc-portal) #app :is(.cards,.integration)>*{min-width:0}
+@media(max-width:760px){
+ #clientPortal .cc-client-side .portal-top{padding:15px;display:flex;align-items:center}
+ #clientPortal .cc-client-side .portal-client-name{margin:0;font-size:14px}
+ #clientPortal .portal-demo{padding:14px}
+ #clientPortal .portal-demo>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ #clientPortal .portal-demo button{padding:8px 4px;font-size:12px;min-height:44px}
+ #clientPortal .cc-split .portal-nav{padding:6px 12px 12px}
+ #clientPortal .cc-split .portal-nav button{min-height:42px;margin:0;font-size:13px}
+ #clientPortal .portal-main .portal-hero{padding:18px}
+ .cc-app #main .client-heading>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ .cc-app #main .client-heading>div button{font-size:13px;padding:10px 6px;min-height:44px}
+ .cc-app #main .client-heading>div>:first-child{width:fit-content}
+ .cc-app #main .fin-list-tools .fin-search{flex:1 0 100%;width:100%}
+ .cc-app #main .fin-list-tools select{flex:auto}
+ .cc-app #main .fin-list-heading{padding:16px}
+ .cc-app #main .fin-list-tools{padding-inline:16px}
+ .cc-app #main .fin-list-total small{font-size:11px}
+ .cc-app #main .fin-tabs button.selected:first-child:last-child{grid-column:1/-1}
+ .cc-app #main .card.client-panel{padding:16px}
+ .cc-app .fin-form-section .fin-form-grid{grid-template-columns:minmax(0,1fr)}
+ body:not(.cc-portal) #app>aside nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ body:not(.cc-portal) #app>aside nav button{white-space:normal}
+}
+.cc-section-picker{display:none}
+.cc-app #content :is(.billing-facts small,.fin-overline,.client-card .badge,.company-numbers small,.fin-section-title span,.fin-legend span,.client-heading .badge,.fin-form-help){color:#526176}
+.cc-app #clientPortal .portal-demo [data-portal-stage]:focus-visible{outline-color:#ff8ad1!important}
+.cc-app #clientPortal .portal-stats button{color:#383449;border:1px solid #e6e5ec}
+.cc-app #clientPortal .portal-stats button:hover{border-color:#b70a5d}
+.cc-app #clientPortal .portal-stats button strong{color:#1b1924}
+@media(max-width:680px){
+ .cc-app #main .cc-section-picker{display:grid;gap:6px;color:#425773;font-weight:600;font-size:13px;margin:12px 0 18px}
+ .cc-app #main .cc-section-picker select{width:100%;font-size:16px}
+ .cc-app #main .cc-section-picker+.fin-tabs{display:none}
+ .cc-app #clientPortal .portal-stats{grid-template-columns:1fr;gap:8px}
+ .cc-app #clientPortal .portal-stats button{display:flex;align-items:center;text-align:left;gap:16px;padding:12px 16px}
+ .cc-app #clientPortal .portal-stats button strong{font-size:22px;margin:0}
+ .cc-app #clientPortal .portal-stats button:after{content:'›';font-size:21px;margin-left:auto}
+ .cc-app #clientPortal .portal-stats button strong{font-variant-numeric:tabular-nums}
+}

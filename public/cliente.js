@@ -27,7 +27,7 @@ function login(){gate('Área de cliente',`<form id="login">${field('email','Emai
 function join(email){
  gate('Criar conta',`<p>Preenche a ficha com dados fictícios. Usa uma palavra-passe exclusiva para este teste.</p><form id="activate">${field('email','Email do convite',email,'email','readonly autocomplete="username"')}${profile()}<div class="grid">${field('password','Palavra-passe · mínimo 12 caracteres','','password','minlength="12" autocomplete="new-password"')}${field('repeat','Confirmar palavra-passe','','password','minlength="12" autocomplete="new-password"')}</div><button>Criar conta e consultar faturas</button></form>`)
 }
-function dialog(title,html){modal.innerHTML=`<div class="row"><h2>${esc(title)}</h2>${button('close','Fechar ×')}</div>${html}<div role="alert" class="error"></div>`;if(!modal.open)modal.showModal()}
+function dialog(title,html){modal.setAttribute('aria-label',title);modal.innerHTML=`<div class="row"><h2>${esc(title)}</h2>${button('close','Fechar ×')}</div>${html}<div role="alert" class="error"></div>`;if(!modal.open)modal.showModal()}
 const state=d=>d.total===d.paid?'Paga':d.due<today?'Vencida':'Em aberto';
 const sum=rows=>rows.reduce((s,d)=>s+d.total-d.paid,0);
 const active=()=>docs.filter(d=>filter==='Todas'||state(d)===filter);
@@ -36,8 +36,8 @@ function finance(){
  return `<div class="cards">${[['Total por pagar',docs],['Dentro do prazo',docs.filter(d=>state(d)==='Em aberto')],['Vencido',docs.filter(d=>state(d)==='Vencida')]].map(([l,rows])=>`<div class="card"><small>${l}</small><b>${money(sum(rows))}</b></div>`).join('')}</div>
  <div class="panel"><div class="row"><h2>Faturas</h2><select class="compact" id="filter" aria-label="Filtrar faturas">${['Todas','Em aberto','Vencida','Paga'].map(s=>`<option ${s===filter?'selected':''}>${s}</option>`).join('')}</select></div>
  ${!docs.length?'<p class="line">Ainda não há faturas. Os documentos de teste ficarão disponíveis aqui assim que forem criados.</p>':`
- <div class="pick row"><b>${picked.length} selecionadas · ${money(sum(picked))}</b><div class="actions">${button('select','Selecionar pendentes','link')}${button('clear','Limpar','link')}${picked.length?button('review','Rever seleção',''):''}</div></div>
- <table class="docs"><thead><tr><th>Documento</th><th>Vencimento</th><th>Total</th><th>Por pagar</th><th>Estado</th><th></th></tr></thead><tbody>${active().map(d=>`<tr><td><input type="checkbox" aria-label="Selecionar ${esc(d.number)}" data-id="${d.id}" ${selected.has(d.id)?'checked':''} ${state(d)==='Paga'?'disabled':''}> <b>${esc(d.number)}</b><small>${date(d.issued)} · ${esc(d.service)}</small></td><td data-label="Vencimento">${date(d.due)}</td><td data-label="Total">${money(d.total)}</td><td data-label="Por pagar"><b>${money(d.total-d.paid)}</b></td><td><span class="pill ${state(d)==='Paga'?'ok':state(d)==='Vencida'?'late':''}">${state(d)}</span></td><td>${button('detail:'+d.id,'Detalhe','link')} &nbsp; ${button('pdf:'+d.id,'PDF ↓','link')}</td></tr>`).join('')}</tbody></table>${!active().length?'<p>Sem documentos para este filtro.</p>':''}`}</div>`;
+ <div class="pick row"><b aria-live="polite" class="selection-count">${picked.length?(picked.length===1?'1 selecionada':picked.length+' selecionadas')+' · '+money(sum(picked)):'Nenhuma fatura selecionada'}</b><div class="actions">${button('select','Selecionar pendentes','link')}${picked.length?button('clear','Limpar','link'):''}${picked.length?button('review','Rever seleção',''):''}</div></div>
+ <table class="docs"><thead><tr><th>Documento</th><th>Vencimento</th><th>Total</th><th>Por pagar</th><th>Estado</th><th></th></tr></thead><tbody>${active().map(d=>`<tr><td><input type="checkbox" aria-label="Selecionar ${esc(d.number)}" data-id="${d.id}" ${selected.has(d.id)?'checked':''} ${state(d)==='Paga'?'disabled':''}> <b>${esc(d.number)}</b><small>${date(d.issued)} · ${esc(d.service)}</small></td><td data-label="Vencimento">${date(d.due)}</td><td data-label="Total">${money(d.total)}</td><td data-label="Por pagar"><b>${money(d.total-d.paid)}</b></td><td><span class="pill ${state(d)==='Paga'?'ok':state(d)==='Vencida'?'late':''}">${state(d)}</span></td><td>${button('detail:'+d.id,'Detalhe','link')} &nbsp; ${button('pdf:'+d.id,'PDF ↓','link')}</td></tr>`).join('')}</tbody></table>${!active().length?'<p>Sem documentos para este filtro. '+button('reset','Limpar filtro','link')+'</p>':''}`}</div>`;
 }
 function dashboard(){
  const p=account.profile;
@@ -48,8 +48,30 @@ function dashboard(){
   body='<div class="panel"><h2>Movimentos</h2>'+[...docs].reverse().map(d=>{balance+=d.total-d.paid;return `<div class="row line"><div><b>${esc(d.number)}</b><small>${date(d.issued)} · ${esc(d.service)}</small></div><div>${money(d.total)}<small>Pago · ${money(d.paid)} | Saldo · ${money(balance)}</small></div></div>`}).join('')+'<div class="row line">Saldo atual<b>'+money(balance)+'</b></div></div>';
  }
  if(tab==='profile')body=`<div class="panel"><p>As alterações aplicam-se aos próximos documentos.</p><form id="profile">${profile(p)}<button>Guardar dados</button></form></div>`;
- app.innerHTML=`<div class="page"><div class="mobile">${logo}${button('menu','☰ Menu','')}</div><aside><div class="mobile">${button('menu','Fechar ×','')}</div>${logo}<section><b>${esc(p.company)}</b><small>${esc(p.contact)}</small></section><nav>${Object.entries(tabs).map(([k,v])=>button(k,v,tab===k?'active':'')).join('')}</nav><footer><small>${esc(account.email)}</small>${button('logout','Terminar sessão','')}</footer></aside><main class="wrap">${note}<div class="row"><h1>${tabs[tab]}</h1>${button('reload','Atualizar')}</div>${body}<p class="line muted">Simulação interna da Blendd. Não efetuar pagamentos.</p></main></div>`;
+ app.innerHTML=`<div class="page"><div class="mobile">${logo}${button('menu','☰ Menu','')}</div><aside id="portal-menu" aria-label="Menu de cliente"><div class="mobile">${button('menu','Fechar ×','')}</div>${logo}<section><b>${esc(p.company)}</b><small>${esc(p.contact)}</small></section><nav aria-label="Área de cliente">${Object.entries(tabs).map(([k,v])=>button(k,v,tab===k?'active':'')).join('')}</nav><footer><small>${esc(account.email)}</small>${button('logout','Terminar sessão','')}</footer></aside><main class="wrap">${note}<div class="row"><h1>${tabs[tab]}</h1>${button('reload','Atualizar')}</div>${body}<p class="line muted">Simulação interna da Blendd. Não efetuar pagamentos.</p></main></div>`;
+ $('main h1').tabIndex=-1;
+ $('aside nav .active')?.setAttribute('aria-current','page');
+ const b=$('.page>.mobile button');b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls','portal-menu');
 }
+function setMenu(open){
+ const panel=$('#portal-menu');if(!panel)return;
+ const header=$('.page>.mobile'),button=header.querySelector('button');
+ button.setAttribute('aria-expanded',String(open));panel.classList.toggle('open',open);
+ $('main').inert=header.inert=open;
+ if(open){panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.querySelector('button').focus()}
+ else{panel.removeAttribute('role');panel.removeAttribute('aria-modal');button.focus()}
+}
+matchMedia('(max-width:900px)').addEventListener('change',()=>{if($('#portal-menu.open'))setMenu(false)});
+document.addEventListener('keydown',e=>{
+ const panel=$('#portal-menu.open');if(!panel)return;
+ if(e.key==='Escape')setMenu(false);
+ if(e.key==='Tab'){
+  const items=panel.querySelectorAll('button');
+  if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items[items.length-1].focus()}
+  else if(!e.shiftKey&&document.activeElement===items[items.length-1]){e.preventDefault();items[0].focus()}
+ }
+});
+document.addEventListener('pointerdown',e=>{const panel=$('#portal-menu.open');if(panel&&!panel.contains(e.target)){e.preventDefault();setMenu(false)}});
 function manage(){
  const p=account?.profile;
  app.innerHTML=`<main class="wrap">${note}<div class="row"><h1>Clientes e faturas</h1><div class="actions"><a href="/workspace/">Voltar à gestão</a>${button('reload','Atualizar')}</div></div>
@@ -67,11 +89,11 @@ async function refresh(id=account?.id){
 function enter(r){account=r.account;docs=r.docs;if(hash.has('doc'))selected=new Set(docs.filter(d=>d.id===hash.get('doc')&&state(d)!=='Paga').map(d=>d.id));if(hash.has('vencidas')){filter='Vencida';selected=new Set(active().map(d=>d.id))}dashboard()}
 document.addEventListener('change',e=>{
  const t=e.target;if(t.id==='account')refresh(t.value).catch(err=>notify(err.message));
- if(t.id==='filter'){filter=t.value;selected.clear();dashboard()}
- if(t.dataset.id){if(t.checked)selected.add(t.dataset.id);else selected.delete(t.dataset.id);dashboard()}
+ if(t.id==='filter'){filter=t.value;selected.clear();dashboard();$('#filter').focus({preventScroll:true})}
+ if(t.dataset.id){if(t.checked)selected.add(t.dataset.id);else selected.delete(t.dataset.id);dashboard();document.querySelector('[data-id="'+CSS.escape(t.dataset.id)+'"]')?.focus({preventScroll:true})}
 });
 document.addEventListener('submit',async e=>{
- e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f)),submit=f.querySelector('button');submit.disabled=true;
+ e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f)),submit=f.querySelector('button'),label=submit.textContent;if(submit.disabled)return;submit.disabled=true;submit.textContent=f.id==='login'?'A entrar…':f.id==='activate'?'A criar conta…':'A guardar…';f.querySelector('.form-error')?.remove();
  try{
   if(f.id==='login'||f.id==='activate'){
    if(code&&v.password!==v.repeat)throw Error('As palavras-passe não coincidem.');
@@ -85,7 +107,10 @@ document.addEventListener('submit',async e=>{
    const r=await call('admin.invite',{email:v.email});await refresh(r.id);
    dialog('Convite criado','<p>Válido durante 72 horas. Partilha apenas com '+esc(v.email)+'. O email não foi enviado.</p><textarea readonly aria-label="Link de convite">'+esc(r.url)+'</textarea>'+button('copy','Copiar link'));
   }
- }catch(err){notify(err.message)}finally{submit.disabled=false}
+ }catch(err){
+ const message=document.createElement('p');message.className='form-error error';message.setAttribute('role','alert');message.textContent=err.message;submit.before(message);
+ if(f.elements.repeat&&v.password!==v.repeat)f.elements.repeat.focus();
+ }finally{submit.disabled=false;submit.textContent=label}
 });
 async function preview(id){
  const m=await call(id?'admin.preview':'admin.reminder',{id,account:account.id});
@@ -95,11 +120,12 @@ async function preview(id){
 document.addEventListener('click',async e=>{
  const el=e.target.closest('button[data-action]');if(!el)return;const [k,id]=el.dataset.action.split(':'),d=docs.find(v=>v.id===id);el.disabled=true;
  try{
- if(k==='menu')$('aside').classList.toggle('open');
+ if(k==='menu'){el.disabled=false;setMenu(!$('aside').classList.contains('open'))}
+ if(k==='reset'){filter='Todas';selected.clear();dashboard();$('#filter').focus()}
  if(k==='close')modal.close();
- if(k==='reload')await refresh();
+ if(k==='reload'){el.textContent='A atualizar…';try{await refresh();notify('Dados atualizados.')}finally{el.textContent='Atualizar'}}
  if(k==='logout'){await call('logout');location.replace('/cliente.html')}
- if(['finance','ledger','profile'].includes(k)){tab=k;dashboard()}
+ if(['finance','ledger','profile'].includes(k)){tab=k;dashboard();$('main h1').focus();window.scrollTo(0,0)}
  if(k==='clear'||k==='select'){selected=new Set(k==='clear'?[]:active().filter(d=>state(d)!=='Paga').map(d=>d.id));dashboard()}
  if(k==='review'){const rows=docs.filter(d=>selected.has(d.id));dialog('Resumo da seleção',rows.map(d=>`<div class="line row">${esc(d.number)} ${button('pdf:'+d.id,'PDF ↓')}</div>`).join('')+'<h2>Total simulado · '+money(sum(rows))+'</h2>Sem cobrança.')}
  if(k==='detail')dialog(d.number,`<b>${esc(d.service)}</b>${[['Emissão',date(d.issued)],['Vencimento',date(d.due)],['Base',money(d.net)],['IVA '+d.tax+'%',money(d.total-d.net)],['Total simulado',money(d.total)]].map(([l,v])=>`<div class="line row">${l}<b>${v}</b></div>`).join('')}${button('pdf:'+id,'Descarregar PDF','')}`);
@@ -117,5 +143,5 @@ document.addEventListener('click',async e=>{
  }catch(err){notify(err.message)}finally{el.disabled=false}
 });
 (async()=>{try{if(admin)await CCSession.ensure();if(code)join((await call('check',{code})).email);else await refresh()}
- catch(err){if(admin)gate('Gestão financeira','<p>'+esc(err.message)+'</p><a href="/workspace/">Entrar no Command Center</a>');else{login();if(code){code=null;notify(err.message)}}}})();
+ catch(err){if(admin)gate('Gestão financeira','<p>'+esc(err.message)+'</p><a href="/workspace/">Entrar no Command Center</a>');else if(code){code=null;login();notify(err.message)}else if(err.message.includes('sessão')||$('#login'))login();else{gate('Área de cliente','<p role="alert">'+esc(err.message)+'</p>'+button('retry','Tentar novamente',''));$('[data-action=retry]').onclick=()=>location.reload()}}})();
 })();
