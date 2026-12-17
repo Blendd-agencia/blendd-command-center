@@ -1,3 +1,5 @@
+import {createHash} from 'node:crypto';
+import {readInvoice,vat} from '../lib/moloni-catalog.mjs';
 import {internalAction} from '../lib/moloni-review.mjs';
 import {syncCatalog} from '../lib/moloni-catalog.mjs';
 import portal from '../lib/portal-api.mjs';
@@ -36,6 +38,33 @@ export default async function handler(req,res){
  try{
   if(req.method==='POST'){
    sameOrigin(req,appOrigins());
+   if(req.body?.action==='history.2026'&&env.VERCEL_ENV==='production'&&typeof req.body.job==='string'&&/^[a-f0-9]{64}$/.test(req.body.job)){
+    const now=encodeURIComponent(new Date().toISOString());
+    const [row]=await db('moloni_catalog?singleton=eq.true&locked_until=lt.'+now+'&job_hash=eq.'+createHash('sha256').update(req.body.job).digest('hex')+'&job_until=gt.'+now,'PATCH',{locked_until:new Date(Date.now()+150000).toISOString(),job_until:null,job_hash:null});
+    if(!row)throw new HttpError(403,'Pedido indisponível.');
+    try{
+     const [w]=await db('workspace_states?scope=eq.Blendd&select=payload->companyProfiles');
+     const data=row.data;
+     if(!data.nif||data.nif!==vat(w.companyProfiles.find(p=>p.company==='Blendd')?.nif)||data.year!==2026)throw Error();
+     const token=await refresh(),end=Date.now()+85500;
+     const queue=data.invoices.filter(d=>d.status===1&&!d.lines?.[0]?.qty).sort((a,b)=>b.date.localeCompare(a.date));
+     let done=0,errors=0;
+     async function worker(){
+      while(queue.length&&Date.now()<end&&errors<5){
+       const d=queue.shift();
+       try{
+        const details=await readInvoice(token,data.company_id,d.id);
+        if(d.customer!==details.customer)throw Error();
+        Object.assign(d,details);done++;
+       }catch{errors++}
+       await new Promise(resolve=>setTimeout(resolve,300));
+      }
+     }
+     await Promise.all([worker(),worker(),worker()]);
+     await db('moloni_catalog?singleton=eq.true&select=singleton','PATCH',{data});
+     return response(res,200,{done,errors,remaining:queue.length});
+    }finally{await db('moloni_catalog?singleton=eq.true&select=singleton','PATCH',{locked_until:'-infinity'})}
+   }
    if(!fullAdmin((await identify(req)).memberships))throw new HttpError(403,'Acesso reservado.');
    if(env.VERCEL_ENV!=='production'||!env.MOLONI_CLIENT_ID||!env.MOLONI_CLIENT_SECRET||!env.SUPABASE_SERVICE_ROLE_KEY)throw new HttpError(503,'Falta configurar a ligação na Vercel.');
    if(req.body?.action==='catalog.sync')return response(res,200,await syncCatalog(db,refresh));
