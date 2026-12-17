@@ -41,3 +41,16 @@ test('as correções só alteram a avença indicada e nunca somam pendências ao
  applyCycleCorrections(db,rules);
  assert.equal(a.pendingPeriods[0].done,true);
 });
+test('o preço mensal confirmado só produz efeitos em janeiro',()=>{
+ const a={company:'Blendd',id:'s',kind:'retainers',clientId:'c',months:{},terms:[{from:'2026-12',amount:0,mode:'Horas',rate:0}],adjustments:{},billing:{include:false,serviceMonth:'current'},moloni:{customer:1},januarySource:{price:120}};
+ const db={finance:[a],clients:[{company:'Blendd',id:'c',billing:{moloniCustomer:1}}]};
+ const r={id:'s',client:'c',customer:1,monthlyFrom:'2027-01'};
+ const rules={corrections:[r]};
+ applyCycleCorrections(db,rules);
+ r.monthlyAmount=120;
+ applyCycleCorrections(db,rules);
+ assert.equal(billingPlan(a,'2026-12').net,0);
+ assert.equal(billingPlan(a,'2027-01').net,12000);
+ assert.equal(billingPlan(a,'2027-02').net,12000);
+ assert.equal(a.billing.include,false);
+});
