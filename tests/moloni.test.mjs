@@ -67,3 +67,26 @@ test('ativação única e serviço horário sem tarifa ou horas',()=>{
  assert.equal(db.clients.length,1);assert.equal(db.finance.length,1);
  assert.ok(billingPlan(db.finance[0],'2027-01').issues.includes('validar horas'));
 });
+
+test('descrição final é calculada na emissão e não volta a descontar o período do serviço',()=>{
+ const b={...a,billing:{...a.billing,day:'1',serviceMonth:'previous',description:'Serviços de Gestão de Marketing Digital | [mês anterior]'}};
+ const line=draft(b,'2027-01-01',config).products[0];
+ assert.equal(line.name,'Serviços de Gestão de Marketing Digital | dezembro de 2026');
+ assert.equal(line.summary,'');
+ assert.equal(draft(b,'2027-02-01',config).products[0].name,'Serviços de Gestão de Marketing Digital | janeiro de 2027');
+ assert.equal(b.billing.description,'Serviços de Gestão de Marketing Digital | [mês anterior]');
+});
+test('descrição em inglês e múltiplos marcadores',()=>{
+ const b={...a,communicationLanguage:'en',billing:{...a.billing,day:'1',description:'Digital Marketing | [mês atual]'}};
+ const line=draft(b,'2027-01-01',config).products[0];
+ assert.equal(line.name,'Digital Marketing | January 2027');
+ assert.equal(line.summary,'');
+ b.billing.description='[MÊS ANTERIOR] / [ mes corrente ] / [mês atual]';
+ assert.equal(draft(b,'2027-01-01',config).products[0].name,'December 2026 / January 2027 / January 2027');
+});
+test('bloqueia marcadores incompletos antes de contactar a Moloni',()=>{
+ for(const description of ['Exemplo [mês futuro]','Serviço [mês anterior','{mês atual}','x'.repeat(488)+'[mês atual]']){
+  const b={...a,billing:{...a.billing,description}};
+  assert.equal(draft(b,day,config),undefined);
+ }
+});

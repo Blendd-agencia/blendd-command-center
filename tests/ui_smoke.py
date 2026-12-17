@@ -45,6 +45,13 @@ with sync_playwright() as pw:
    assert p.evaluate('document.activeElement.id')=='cc-menu'
   p.click('.bill-more summary');p.keyboard.press('Escape')
   p.locator('.bill-actions [data-fin-edit]').first.click();snap(str(w)+'form')
+  p.fill('#finForm input[name=description]','Gestão de campanhas | ')
+  p.click('#finForm [data-insert-period=anterior]')
+  assert p.input_value('#finForm input[name=description]')=='Gestão de campanhas | [mês anterior]'
+  preview=p.inner_text('#finForm .invoice-sample strong')
+  assert preview.startswith('Gestão de campanhas | ') and '[' not in preview and ' de ' in preview.split('|')[1],preview
+  p.fill('#finForm input[name=description]','Gestão [mês inexistente]')
+  assert not p.locator('#finForm input[name=description]').evaluate('e=>e.checkValidity()')
   p.keyboard.press('Escape')
   def navigate(page):
    if w<=900:p.click('#cc-menu')

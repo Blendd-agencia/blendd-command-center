@@ -33,3 +33,10 @@ test('convites, publicação e email bloqueados no servidor',async()=>{
   assert.equal(status,403);assert.match(body.error,/Modo interno/);
  }
 });
+test('a revisão interna usa o idioma da ficha persistida, ignorando o idioma do pedido',async()=>{
+ const account={...a,clientId:'client',billing:{...a.billing,description:'Digital Marketing | [mês atual]'}};
+ const db=async path=>path.startsWith('moloni')?[{data}]:[{companyProfiles:[{company:'Blendd',nif:data.nif}],finance:[account],clients:[{id:'client',company:'Blendd',communicationLanguage:'en'}]}];
+ const r=await internalAction({action:'catalog.review',account:'a',cycle:'2027-01',communicationLanguage:'pt'},db,()=>assert.fail());
+ assert.equal(r.p.service,'Digital Marketing | January 2027');
+ assert.ok(r.proof);
+});

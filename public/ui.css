@@ -353,3 +353,13 @@ body:not(.cc-portal) #app :is(.cards,.integration)>*{min-width:0}
  .cc-app #clientPortal .portal-stats button:after{content:'›';font-size:21px;margin-left:auto}
  .cc-app #clientPortal .portal-stats button strong{font-variant-numeric:tabular-nums}
 }
+.invoice-template{display:grid;gap:9px;min-width:0}
+.invoice-insert{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:#425570}
+.cc-app dialog .invoice-insert button{background:#e5f4fb;color:#005777;box-shadow:none;padding:8px 12px;border:1px solid #c1e1ef;border-radius:8px;min-height:38px;font-size:13px}
+.cc-app dialog .invoice-insert button:hover{background:#ceeaf6}
+.invoice-sample{display:grid;gap:5px;border-left:3px solid #00779e;background:#f2f7fb;padding:12px 14px;border-radius:6px;overflow-wrap:anywhere}
+.invoice-sample small{color:#40546a;font-size:13px;line-height:1.45}
+.invoice-sample strong{color:#192d46;font-size:15px;line-height:1.45;white-space:normal}
+.invoice-sample .invoice-warning{color:#8a3915}
+.invoice-warning:empty{display:none}
+@media(max-width:480px){.invoice-insert span{display:none}.cc-app dialog .invoice-insert button{flex:1;min-height:44px;padding-inline:5px}}
