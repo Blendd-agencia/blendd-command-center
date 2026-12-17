@@ -136,8 +136,24 @@ document.addEventListener('click',ev=>{
  d.addEventListener('close',()=>d.remove(),{once:true});
  blenddDemo(host.attachShadow({mode:'open'}));d.showModal();
 });
+function billingBacklog(){
+ if(company!=='Blendd'||month<'2027-01')return '';
+ const items=finAll().flatMap(a=>(a.pendingPeriods||[]).map((item,i)=>({a,item,i})));
+ if(!items.length)return '';
+ const remaining=items.filter(x=>!x.item.done);
+ const total=remaining.reduce((v,{a,item})=>v+(finEntry(a,item.period)?.amount||0),0);
+ return `<details class="card bill-services" ${remaining.length?'open':''}><summary>Por faturar de meses anteriores · ${remaining.length} · ${fmt(total)} sem IVA</summary>
+ <p>Estes valores já constam da previsão original. Ficam fora do ciclo mensal. Marca cada período após confirmares a emissão na Moloni.</p>
+ ${items.map(({a,item,i})=>`<p><label><input type="checkbox" data-backlog="${esc(a.id)}" data-index="${i}" ${item.done?'checked':''}> Regularizado | ${esc(a.name)} | ${esc(finMonthLabel(item.period))} | ${fmt(finEntry(a,item.period)?.amount||0)}</label></p>`).join('')}</details>`;
+}
+document.addEventListener('change',ev=>{
+ const el=ev.target.closest('[data-backlog]');
+ if(!el)return;
+ const item=db.finance.find(a=>a.company==='Blendd'&&a.id===el.dataset.backlog)?.pendingPeriods?.[Number(el.dataset.index)];
+ if(item){item.done=el.checked;finPersist()}
+});
 function financeBillingView(){
- const plans=finAll().filter(a=>['retainers','oneoffs'].includes(a.kind)).map(a=>[a,finPlan(a,month)]).filter(([a,p])=>a.kind==='retainers'||p.excluded!=='Sem movimento');
+ const plans=finAll().filter(a=>['retainers','oneoffs'].includes(a.kind)).map(a=>[a,finPlan(a,month)]).filter(([a,p])=>a.kind==='retainers'?a.start<=month&&(!a.end||a.end>=p.period):p.excluded!=='Sem movimento');
  const ready=plans.filter(([a,p])=>p.ready);
  const sum=k=>fmt(ready.reduce((v,[a,p])=>v+p[k],0)/100);
  const date=s=>s?s.split('-').reverse().join('/'):'—';
@@ -149,6 +165,7 @@ function financeBillingView(){
  <details><summary>Mais opções</summary><div>
  <button data-fin-tab="retainers">Gerir avenças</button><button data-cycle-check="1">Consultar rascunhos</button>
  ${company==='Blendd'?'<button data-mol-op="sync">Atualizar importação</button><button data-cycle-connect="1">Gerir ligação à Moloni</button><a href="/cliente.html#gestao" target="_blank" rel="noopener">Clientes e faturas de teste ↗</a><button type="button" data-show-client-demo>Prévia dos emails e do portal</button>':''}</div></details></div>
+ ${billingBacklog()}
  <div id="cycleStatus" role="status"></div>
  <section class="card bill-services">${head('Revisão por serviço','Abre a ficha para corrigir os dados ou incluir o serviço no ciclo.')}
  ${table(['CLIENTE / PERÍODO DE SERVIÇO','BASE / TOTAL','EMISSÃO / VENCIMENTO','ESTADO E PENDÊNCIAS',''],plans.map(([a,p])=>`<tr><td data-label="Serviço"><strong>${esc(a.name)}</strong><br>${a.billing.serviceMonth==='pending'?'Período por confirmar':esc(finMonthLabel(p.period))}<br>${esc(p.service||FIN_KINDS[a.kind].singular)}${a.januarySource?'<br><small>Referência M/'+esc(a.januarySource.number)+' · '+fmt(a.januarySource.price)+(a.billing.mode==='Horas'&&a.billing.rate?' por hora':' por unidade')+'</small>':''}${p.hours!=null?'<br>'+esc(String(p.hours))+' h × '+fmt(p.rate):''}</td><td data-label="Base / total">${fmt(p.net/100)}<br>${p.issues.length?'—':fmt(p.total/100)}</td><td data-label="Emissão / vencimento">${date(p.date)}<br>${date(p.expiration)}</td><td data-label="Estado"><strong>${p.excluded||(p.ready?'Pronto para revisão':'Por completar')}</strong><br>${esc(p.issues.join(', '))}<span data-draft-period="${esc(p.period)}" data-draft-id="${esc(a.id)}"></span></td><td class="bill-actions"><button data-fin-edit="${esc(a.id)}" aria-label="Editar ${esc(a.name)}">Editar</button>${p.manual?'<button data-order-for="'+esc(a.id)+'">'+(p.po?esc(p.po):'Adicionar nota')+'</button>':''}${company==='Blendd'?'<button data-mol-op="link" data-mol-id="'+esc(a.id)+'">'+(a.moloni?'Rever associação':'Associar à Moloni')+'</button> '+(a.moloni?'<button data-mol-op="review" data-mol-id="'+esc(a.id)+'">Validar rascunho</button>':'')+'':''}<button data-mail-for="${esc(a.id)}">Ver email</button></td></tr>`))}</section>`;
@@ -319,10 +336,10 @@ function moloniLink(a,data){
  f.elements.customer.onchange=show;show();
 }
 function moloniMatches(data){
- const rows=finAll().filter(a=>a.company==='Blendd'&&['retainers','oneoffs'].includes(a.kind)&&a.start<=month&&(!a.end||a.end>=month));
+ const rows=finAll().filter(a=>a.company==='Blendd'&&(a.kind==='retainers'||(a.kind==='oneoffs'&&finEntry(a,month)))&&a.start<=month&&(!a.end||a.end>=month));
  const dialog=managementDialog('workModal',`<div class="modal-head"><h2>Correspondências · ${esc(finMonthLabel())}</h2><button data-close-dialog>Fechar</button></div>
  <p>${rows.length} serviços · ${rows.filter(a=>a.moloni).length} com artigo associado</p>
- <p>As sugestões pelo nome são provisórias. Confirma a entidade legal antes de guardar. Os serviços pontuais aparecem mesmo sem movimento.</p>
+ <p>As sugestões pelo nome são provisórias. Confirma a entidade legal antes de guardar. Só aparecem serviços pontuais com movimento no mês.</p>
  ${table(['Serviço','Cliente Moloni','Estado',''],rows.map((a,i)=>{
   const client=db.clients.find(c=>c.id===a.clientId&&c.company==='Blendd');
   const hits=client?moloniCandidates(a,client,data).filter(c=>c.score):[];

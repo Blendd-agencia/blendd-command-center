@@ -40,3 +40,11 @@ test('a revisão interna usa o idioma da ficha persistida, ignorando o idioma do
  assert.equal(r.p.service,'Digital Marketing | January 2027');
  assert.ok(r.proof);
 });
+test('o identificador genérico exige confirmação específica da entidade no servidor',async()=>{
+ const b={...a,clientId:'client',billing:{...a.billing,country:'us',nif:'999999990'}};
+ const catalog={...data,customers:[{...data.customers[0],country:'us',nif:b.billing.nif}]};
+ const approval={client:b.clientId,id:b.id,customer:3,country:'us',name:'Teste'};
+ const run=approved=>internalAction({action:'catalog.review',cycle:'2027-01',account:'a',approved:approval},async path=>path.startsWith('billing_setup')?[{approved}]:path.startsWith('moloni')?[{data:catalog}]:[{companyProfiles:[{company:'Blendd',nif:data.nif}],finance:[b]}],()=>assert.fail());
+ assert.ok((await run(approval)).proof);
+ for(const wrong of [null,{...approval,customer:4},{...approval,client:'other'},{...approval,name:'Other'}])assert.ok((await run(wrong)).issues.includes('confirmar entidade e NIF'));
+});

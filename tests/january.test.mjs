@@ -27,3 +27,17 @@ test('consulta mantém detalhes ao mudar de ano sem misturar empresas ou recuper
  retainHistory(next,old);
  assert.deepEqual(next.invoices,old.invoices);
 });
+
+import {applyCycleCorrections} from '../lib/billing-setup.mjs';
+test('as correções só alteram a avença indicada e nunca somam pendências ao ciclo',()=>{
+ const a={company:'Blendd',id:'s',name:'A',kind:'retainers',clientId:'c',months:{'2026-12':{amount:10,status:'Previsto'}},terms:[{from:'2027-01',amount:10,mode:'Fixo'}],adjustments:{},billing:{include:false,serviceMonth:'previous'},moloni:{customer:1}};
+ const db={finance:[a],clients:[{company:'Blendd',id:'c',billing:{moloniCustomer:1}}]};
+ const rules={corrections:[{id:'s',client:'c',customer:1,old:10,amount:20,pending:['2026-11']}]};
+ applyCycleCorrections(db,rules);
+ assert.equal(billingPlan(a,'2027-01').net,2000);
+ assert.equal(a.terms[0].amount,20);
+ assert.equal(a.billing.include,false);
+ a.pendingPeriods[0].done=true;
+ applyCycleCorrections(db,rules);
+ assert.equal(a.pendingPeriods[0].done,true);
+});
