@@ -35,3 +35,14 @@ test('Assinatura da Blendd em ambos os idiomas e conteúdo protegido',()=>{
  }
 });
 
+import {overdueMessage} from '../lib/billing.mjs';
+test('Saldo vencido exclui pagas, anuladas e dentro do prazo e usa apenas o remanescente',()=>{
+ const d={number:'FT 01',balance:29200,state:'open',date:'2026-11-10',due:'2026-12-10'};
+ const others=[{...d,state:'paid'},{...d,state:'void'},{...d,balance:0},{...d,due:'2026-12-17'},{...d,due:'2026-12-31'}];
+ assert.equal(overdueMessage(others,'2026-12-17'),null);
+ const msg=overdueMessage([...others,d,{...d,number:'FT 02',balance:61500}],'2026-12-17','Ana');
+ assert.match(msg.body,/Total vencido: 907,00/);
+ assert.doesNotMatch(msg.html,/#financial/);
+ assert.throws(()=>overdueMessage([d,d],'2026-12-17'));
+ assert.match(overdueMessage([d],'2026-12-17','Ana','en').body,/Total overdue: €292.00/);
+});

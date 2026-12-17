@@ -96,13 +96,23 @@ document.addEventListener('click',ev=>{
  }
 });
 
+document.addEventListener('click',ev=>{
+ if(!ev.target.closest('[data-show-client-demo]'))return;
+ const d=document.createElement('dialog');
+ d.style.cssText='width:1200px;max-width:96vw;height:92vh;max-height:92vh;margin:auto;padding:0;border:0;border-radius:16px;overflow:auto;background:white';
+ d.setAttribute('aria-label','Prévia de emails e área de cliente');
+ const close=document.createElement('button');close.type='button';close.textContent='Fechar prévia ×';close.style.cssText='display:block;margin:10px 18px 10px auto';close.onclick=()=>d.close();
+ const host=document.createElement('div');d.append(close,host);document.body.append(d);
+ d.addEventListener('close',()=>d.remove(),{once:true});
+ blenddDemo(host.attachShadow({mode:'open'}));d.showModal();
+});
 function financeBillingView(){
  const plans=finAll().filter(a=>['retainers','oneoffs'].includes(a.kind)).map(a=>[a,billingPlan(a,month)]).filter(([a,p])=>a.kind==='retainers'||p.excluded!=='Sem movimento');
  const ready=plans.filter(([a,p])=>p.ready);
  const sum=k=>fmt(ready.reduce((v,[a,p])=>v+p[k],0)/100);
  const date=s=>s?s.split('-').reverse().join('/'):'—';
  return `<div class="fin-billing-banner"><div><span class="eyebrow">FATURAÇÃO · ${esc(finMonthLabel())}</span><h2>${ready.length} de ${plans.length} serviços prontos para revisão</h2><p>Base ${sum('net')} · IVA ${sum('vat')} · Total previsto ${sum('total')}</p></div><button class="primary" data-fin-tab="retainers">Gerir avenças →</button></div>
- <div class="notice">O mês selecionado é o da emissão. O período do serviço é definido na ficha do cliente. Os valores introduzidos são considerados sem IVA. A emissão e o envio estão desligados. <button data-cycle-check="1">Consultar registos</button> ${company==='Blendd'?'<button data-cycle-connect="1">Ligar Moloni</button>':''}<span role="status" id="cycleStatus"></span></div>
+ <div class="notice">O mês selecionado é o da emissão. O período do serviço é definido na ficha do cliente. Os valores introduzidos são considerados sem IVA. A emissão e o envio estão desligados. <button data-cycle-check="1">Consultar registos</button> ${company==='Blendd'?'<button data-cycle-connect="1">Ligar Moloni</button> <button type="button" data-show-client-demo>Prévia de emails e área de cliente</button>':''}<span role="status" id="cycleStatus"></span></div>
  <section class="card">${head('Revisão por serviço','Abre a ficha para corrigir os dados ou incluir o serviço no ciclo.')}
  ${table(['CLIENTE / PERÍODO DE SERVIÇO','BASE / TOTAL','EMISSÃO / VENCIMENTO','ESTADO E PENDÊNCIAS',''],plans.map(([a,p])=>`<tr><td><strong>${esc(a.name)}</strong><br>${esc(finMonthLabel(p.period))}<br>${esc(p.service||FIN_KINDS[a.kind].singular)}${p.hours!=null?'<br>'+esc(String(p.hours))+' h × '+fmt(p.rate):''}</td><td>${fmt(p.net/100)}<br>${p.issues.length?'—':fmt(p.total/100)}</td><td>${date(p.date)}<br>${date(p.expiration)}</td><td><strong>${p.excluded||(p.ready?'Pronto para revisão':'Por completar')}</strong><br>${esc(p.issues.join(', '))}<span data-draft-period="${esc(p.period)}" data-draft-id="${esc(a.id)}"></span></td><td><button data-fin-edit="${esc(a.id)}">Editar</button>${p.manual?'<button data-order-for="'+esc(a.id)+'">'+(p.po?esc(p.po):'Adicionar nota')+'</button>':''}<button data-mail-for="${esc(a.id)}">Ver email</button></td></tr>`))}</section>`;
 }
