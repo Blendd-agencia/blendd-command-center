@@ -92,7 +92,7 @@ document.addEventListener('click',ev=>{
  }else{
   const c=db.clients.find(x=>x.id===a.clientId);
   const msg=invoiceMessage(p,c?.contact,c?.communicationLanguage);
-  managementDialog('workModal',`<div class="modal-head"><h2>Pré-visualização do email</h2><button data-close-dialog>Fechar</button></div><p>Para: ${esc(p.email||'Email por preencher')}</p><strong>${esc(msg.subject)}</strong><p style="white-space:pre-wrap;line-height:1.55;overflow-wrap:anywhere" lang="${c?.communicationLanguage==='en'?'en':'pt-PT'}">${esc(msg.body)}</p><small>Simulação sem envio. O número e o PDF dependem da emissão no Moloni.</small>`);
+  managementDialog('workModal',`<div class="modal-head"><h2>Pré-visualização do email</h2><button data-close-dialog>Fechar</button></div><p>Para: ${esc(p.email||'Email por preencher')}</p><strong>${esc(msg.subject)}</strong>${msg.html.replace('https://blendd.pt/brand/blendd-logo.png','/brand/blendd-logo.png')}<small>Simulação sem envio. O número e o PDF dependem da emissão no Moloni.</small>`);
  }
 });
 
