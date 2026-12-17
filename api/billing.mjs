@@ -1,3 +1,4 @@
+import {internalAction} from '../lib/moloni-review.mjs';
 import {syncCatalog} from '../lib/moloni-catalog.mjs';
 import portal from '../lib/portal-api.mjs';
 import {exchangeCode} from '../lib/moloni-authorization.mjs';
@@ -5,7 +6,6 @@ import {identify,response,failure} from '../lib/supabase.mjs';
 import {backendConfig,appOrigins} from '../lib/config.mjs';
 import {fullAdmin} from '../lib/workspace-model.mjs';
 import {HttpError,sameOrigin} from '../lib/validation.mjs';
-import {processDrafts} from '../lib/moloni.mjs';
 const env=process.env;
 async function request(url,options={},reserve=false){
  const r=await fetch(url,{...options,redirect:'error',signal:AbortSignal.timeout(8000)});
@@ -36,11 +36,11 @@ export default async function handler(req,res){
  try{
   if(req.method==='POST'){
    sameOrigin(req,appOrigins());
-   if(req.body?.action==='catalog.job'&&env.VERCEL_ENV==='production'&&typeof req.body.job==='string')return response(res,200,await syncCatalog(db,refresh,req.body.job));
    if(!fullAdmin((await identify(req)).memberships))throw new HttpError(403,'Acesso reservado.');
    if(env.VERCEL_ENV!=='production'||!env.MOLONI_CLIENT_ID||!env.MOLONI_CLIENT_SECRET||!env.SUPABASE_SERVICE_ROLE_KEY)throw new HttpError(503,'Falta configurar a ligação na Vercel.');
    if(req.body?.action==='catalog.sync')return response(res,200,await syncCatalog(db,refresh));
    if(req.body?.action==='catalog.read')return response(res,200,(await db('moloni_catalog?select=data,synced'))[0]);
+   if(['catalog.review','catalog.draft','catalog.pdf'].includes(req.body?.action))return response(res,200,await internalAction(req.body,db,refresh,request));
    const redirect_uri=appOrigins()[0]+'/moloni.html',client_id=env.MOLONI_CLIENT_ID.trim();
    // Check storage before consuming a single-use code.
    let stored;
@@ -61,7 +61,7 @@ export default async function handler(req,res){
    return response(res,200,{connected:true});
   }
   if(req.method!=='GET')throw new HttpError(405,'Método não permitido.');
-  const enabled=false && Boolean(env.VERCEL_ENV==='production'&&env.MOLONI_MODE==='draft'&&env.CRON_SECRET&&env.SUPABASE_SERVICE_ROLE_KEY&&env.MOLONI_CLIENT_ID&&env.MOLONI_CLIENT_SECRET&&env.MOLONI_CONFIG);
+  const enabled=false; // Internal review only. Never run scheduled writes.
   if(!env.CRON_SECRET||req.headers.authorization!=='Bearer '+env.CRON_SECRET){
    if(!fullAdmin((await identify(req)).memberships))throw new HttpError(403,'Acesso reservado.');
    const period=req.query?.period;
@@ -71,22 +71,7 @@ export default async function handler(req,res){
    const rows=env.SUPABASE_SERVICE_ROLE_KEY?await db('moloni_drafts?select=account,period,document_id&period=in.('+months.join(',')+')'):[];
    return response(res,200,{enabled,rows});
   }
-  if(!enabled)return response(res,200,{enabled:false});
-  const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Lisbon'}).format(new Date());
-  const config=JSON.parse(env.MOLONI_CONFIG);
-  if(!await db('moloni_runs','POST',{run_day:day},true))return response(res,200,{alreadyRun:true});
-  const token=await refresh();
-  const [row]=await db('workspace_states?scope=eq.Blendd&select=payload->finance');
-  const result=await processDrafts(row.finance,day,config,{
-   reserve:key=>db('moloni_drafts','POST',key,true),
-   finish:async(key,document_id)=>{
-    const filter=new URLSearchParams({account:'eq.'+JSON.stringify(key.account),period:'eq.'+key.period});
-    const rows=await db('moloni_drafts?'+filter,'PATCH',{document_id});
-    if(rows.length!==1)throw Error();
-   }
-  },payload=>request('https://api.moloni.pt/v1/invoices/insert/?json=true&access_token='+encodeURIComponent(token),
-   {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}));
-  return response(res,result.review?502:200,result);
+  return response(res,200,{enabled:false});
  }catch(e){failure(res,e instanceof HttpError?e:new HttpError(503,'Verificar a configuração e os rascunhos do Moloni.'))}
 }
 

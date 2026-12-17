@@ -42,12 +42,12 @@ function financeSummary(){
  <div class="fin-section-title"><h2>As quatro áreas da operação</h2><span>Entrar, ajustar, voltar ao essencial.</span></div>
  <div class="fin-areas">${Object.entries(FIN_KINDS).map(([k,v])=>{let amount=finTotal(k),count=finAll().filter(a=>a.kind===k).length;return `<button class="fin-area ${v.side==='Despesa'?'expense':''}" data-fin-tab="${k}"><div class="fin-area-top"><span class="fin-glyph">${v.icon}</span><span>${v.side==='Receita'?'A RECEBER':'A PAGAR'}</span><b>↗</b></div><h3>${v.label}</h3><strong>${fmt(amount)}</strong><p>${count} registos · ${v.hint}</p><div class="fin-area-bottom">Gerir ${v.label.toLowerCase()} <span>→</span></div></button>`}).join('')}</div>
  <div class="fin-bottom-grid"><section class="card">${head('Composição do mês','Onde entram e saem os valores')}<div class="fin-composition"><div><div class="fin-line"><b>Receitas</b><span>${fmt(retained+ones)}</span></div><div class="fin-stack"><i style="width:${retained+ones?retained/(retained+ones)*100:0}%"></i><i style="width:${retained+ones?ones/(retained+ones)*100:0}%"></i></div><div class="fin-legend"><span>● Avenças <b>${fmt(retained)}</b></span><span>● One shots <b>${fmt(ones)}</b></span></div></div><div><div class="fin-line"><b>Despesas</b><span>${fmt(fixed+variable)}</span></div><div class="fin-stack costs"><i style="width:${fixed+variable?fixed/(fixed+variable)*100:0}%"></i><i style="width:${fixed+variable?variable/(fixed+variable)*100:0}%"></i></div><div class="fin-legend"><span>● Fixas <b>${fmt(fixed)}</b></span><span>● Variáveis <b>${fmt(variable)}</b></span></div></div></div></section>
- <section class="card fin-next">${head('Preparar a faturação mensal','Tudo começa na ficha da avença')}<p>Cliente, serviço, valor ou horas, dia de emissão e envio. Uma única ficha para a previsão e a futura faturação.</p><div class="fin-status-line"><span class="status-dot"></span>Moloni ainda não ligado</div><button class="fin-outline" data-fin-tab="retainers">Configurar avenças <span>→</span></button></section></div>
+ <section class="card fin-next">${head('Preparar a faturação mensal','Tudo começa na ficha da avença')}<p>Cliente, serviço, valor ou horas, dia de emissão e envio. Uma única ficha para a previsão e a futura faturação.</p><div class="fin-status-line"><span class="status-dot"></span>Envios bloqueados</div><button class="fin-outline" data-fin-tab="retainers">Configurar avenças <span>→</span></button></section></div>
  <div class="fin-footnote">${pending?`<b>${pending} classificações sugeridas.</b> As receitas da área “A receber” estão em avenças; os extras estão em one shots. Revê a classificação na ficha de cada registo. `:''}Os montantes importados foram preservados. O resultado não é o saldo bancário.</div>`;
 }
 function financeList(){const info=FIN_KINDS[financeTab],rows=finVisible(),total=finTotal(financeTab);return `<section class="card fin-list"><div class="fin-list-heading"><div><div class="eyebrow">${info.side==='Receita'?'RECEITAS':'DESPESAS'}</div><h2>${info.label}</h2><p>${info.hint}. ${financeTab==='retainers'?'A ficha também define a futura faturação.':'Edita os valores e acompanha cada registo.'}</p></div><div class="fin-list-total"><small>PREVISTO NESTE MÊS</small><strong>${fmt(total)}</strong></div></div><div class="fin-list-tools"><div class="fin-search"><span>⌕</span><input id="finSearch" placeholder="Pesquisar ${info.label.toLowerCase()}…" aria-label="Pesquisar registos financeiros" value="${esc(financeQuery)}"></div><select id="finFilter" aria-label="Filtrar registos financeiros">${['Todos','Com valor','Por confirmar','Suspensos'].map(x=>`<option ${financeFilter===x?'selected':''}>${x}</option>`).join('')}</select><button data-fin-export>↓ CSV</button><button class="primary" data-fin-new="${financeTab}">+ ${info.singular[0].toUpperCase()+info.singular.slice(1)}</button></div>
  ${table([financeTab==='retainers'?'CLIENTE / SERVIÇO':'DESCRIÇÃO','VALOR DO MÊS',financeTab==='retainers'?'FATURAÇÃO MENSAL':'ESTADO','CLASSIFICAÇÃO',''],rows.map(a=>{let e=finEntry(a,month);return `<tr class="${e?.status==='Suspenso'?'fin-suspended':''}"><td><button class="fin-record" data-fin-edit="${a.id}"><span class="fin-avatar">${esc(a.name.slice(0,2).toUpperCase())}</span><span><strong>${esc(a.name)}</strong><small>${esc(a.company)}${a.billing.description?' · '+esc(a.billing.description):a.sourceRow?' · Importado da folha':''}</small></span></button></td><td><b class="fin-money">${e?fmt(e.amount):'—'}</b><small>${e?.status==='Suspenso'?'Suspenso · excluído do total':e?.mode==='Horas'?`${e.hours||0} h × ${fmt(e.rate||0)}`:e?'Valor de '+finMonthLabel():'Sem valor neste mês'}</small></td><td>${financeTab==='retainers'?`<span class="fin-bill-state">${esc(finBillingLabel(a))}</span><small>${a.billing.day?finDayLabel(a):'Dia por definir'}</small>`:badge(e?.status||'Sem valor')}</td><td>${a.confirmed?'<span class="fin-confirmed">Confirmada</span>':'<span class="fin-suggested">Por confirmar</span>'}</td><td><div class="actions"><button data-fin-edit="${a.id}">${financeTab==='retainers'?'Abrir ficha':'Editar'}</button>${finSettlementButton(a,e)}<button data-fin-pause="${a.id}">${finState(a,month)==='Suspenso'?'Retomar':'Suspender'}</button><button data-fin-remove="${a.id}" aria-label="Retirar ${esc(a.name)}">×</button></div></td></tr>`}))}
- <div class="fin-table-foot"><span>${rows.length} registos nesta seleção</span><span>Alterações aos valores refletem-se no resumo.</span></div></section>${financeTab==='retainers'?'<div class="fin-footnote">Configurar a faturação não ativa envios. A ligação ao Moloni será feita depois. Os meses importados não são repetidos automaticamente para além do período existente.</div>':'<div class="fin-footnote">As despesas fixas são compromissos recorrentes; o montante pode variar de mês para mês. Podes corrigir a classificação na ficha.</div>'}`;}
+ <div class="fin-table-foot"><span>${rows.length} registos nesta seleção</span><span>Alterações aos valores refletem-se no resumo.</span></div></section>${financeTab==='retainers'?'<div class="fin-footnote">Configurar a faturação não ativa envios. Consulta a importação em Faturação. Os meses importados não são repetidos automaticamente para além do período existente.</div>':'<div class="fin-footnote">As despesas fixas são compromissos recorrentes; o montante pode variar de mês para mês. Podes corrigir a classificação na ficha.</div>'}`;}
 function finDayLabel(a){return a.billing.day==='last'?'Último dia do mês':a.billing.day==='1'?'Dia 1':`Dia ${a.billing.customDay} (ou último dia)`}
 function finInvoiceDate(a){if(!a.billing.day)return 'Por definir';let [y,m]=month.split('-').map(Number),last=new Date(y,m,0).getDate(),day=a.billing.day==='last'?last:a.billing.day==='1'?1:Math.min(last,Number(a.billing.customDay));return new Date(y,m-1,day).toLocaleDateString('pt-PT')}
 document.addEventListener('click',async ev=>{
@@ -112,9 +112,9 @@ function financeBillingView(){
  const sum=k=>fmt(ready.reduce((v,[a,p])=>v+p[k],0)/100);
  const date=s=>s?s.split('-').reverse().join('/'):'—';
  return `<div class="fin-billing-banner"><div><span class="eyebrow">FATURAÇÃO · ${esc(finMonthLabel())}</span><h2>${ready.length} de ${plans.length} serviços prontos para revisão</h2><p>Base ${sum('net')} · IVA ${sum('vat')} · Total previsto ${sum('total')}</p></div><button class="primary" data-fin-tab="retainers">Gerir avenças →</button></div>
- <div class="notice">O mês selecionado é o da emissão. O período do serviço é definido na ficha do cliente. Os valores introduzidos são considerados sem IVA. A emissão e o envio estão desligados. <button data-cycle-check="1">Consultar registos</button> ${company==='Blendd'?'<button data-cycle-connect="1">Ligar Moloni</button> <a class="button" href="/cliente.html#gestao" target="_blank" rel="noopener">Clientes e faturas de teste ↗</a> <button type="button" data-show-client-demo>Prévia de emails e área de cliente</button>':''}<span role="status" id="cycleStatus"></span></div>
+ <div class="notice">O mês selecionado é o da emissão. O período do serviço é definido na ficha do cliente. Os valores introduzidos são considerados sem IVA. A emissão e o envio estão desligados. <button data-cycle-check="1">Consultar registos</button> ${company==='Blendd'?'<button data-mol-op="read">Faturas da Moloni</button> <button data-mol-op="sync">Atualizar importação</button> <button data-cycle-connect="1">Gerir ligação</button> <a class="button" href="/cliente.html#gestao" target="_blank" rel="noopener">Clientes e faturas de teste ↗</a> <button type="button" data-show-client-demo>Prévia de emails e área de cliente</button>':''}<span role="status" id="cycleStatus"></span></div>
  <section class="card">${head('Revisão por serviço','Abre a ficha para corrigir os dados ou incluir o serviço no ciclo.')}
- ${table(['CLIENTE / PERÍODO DE SERVIÇO','BASE / TOTAL','EMISSÃO / VENCIMENTO','ESTADO E PENDÊNCIAS',''],plans.map(([a,p])=>`<tr><td><strong>${esc(a.name)}</strong><br>${esc(finMonthLabel(p.period))}<br>${esc(p.service||FIN_KINDS[a.kind].singular)}${p.hours!=null?'<br>'+esc(String(p.hours))+' h × '+fmt(p.rate):''}</td><td>${fmt(p.net/100)}<br>${p.issues.length?'—':fmt(p.total/100)}</td><td>${date(p.date)}<br>${date(p.expiration)}</td><td><strong>${p.excluded||(p.ready?'Pronto para revisão':'Por completar')}</strong><br>${esc(p.issues.join(', '))}<span data-draft-period="${esc(p.period)}" data-draft-id="${esc(a.id)}"></span></td><td><button data-fin-edit="${esc(a.id)}">Editar</button>${p.manual?'<button data-order-for="'+esc(a.id)+'">'+(p.po?esc(p.po):'Adicionar nota')+'</button>':''}<button data-mail-for="${esc(a.id)}">Ver email</button></td></tr>`))}</section>`;
+ ${table(['CLIENTE / PERÍODO DE SERVIÇO','BASE / TOTAL','EMISSÃO / VENCIMENTO','ESTADO E PENDÊNCIAS',''],plans.map(([a,p])=>`<tr><td><strong>${esc(a.name)}</strong><br>${esc(finMonthLabel(p.period))}<br>${esc(p.service||FIN_KINDS[a.kind].singular)}${p.hours!=null?'<br>'+esc(String(p.hours))+' h × '+fmt(p.rate):''}</td><td>${fmt(p.net/100)}<br>${p.issues.length?'—':fmt(p.total/100)}</td><td>${date(p.date)}<br>${date(p.expiration)}</td><td><strong>${p.excluded||(p.ready?'Pronto para revisão':'Por completar')}</strong><br>${esc(p.issues.join(', '))}<span data-draft-period="${esc(p.period)}" data-draft-id="${esc(a.id)}"></span></td><td><button data-fin-edit="${esc(a.id)}">Editar</button>${p.manual?'<button data-order-for="'+esc(a.id)+'">'+(p.po?esc(p.po):'Adicionar nota')+'</button>':''}${company==='Blendd'?'<button data-mol-op="link" data-mol-id="'+esc(a.id)+'">'+(a.moloni?'Rever associação':'Associar à Moloni')+'</button> <button data-mol-op="review" data-mol-id="'+esc(a.id)+'">Validar rascunho</button>':''}<button data-mail-for="${esc(a.id)}">Ver email</button></td></tr>`))}</section>`;
 }
 document.addEventListener('click',async ev=>{
  if(!ev.target.closest('[data-cycle-check]'))return;
@@ -138,7 +138,7 @@ function finOpen(id,kind='retainers',month=selectedCycle()){
  let modal=$('#finModal');if(!modal){modal=document.createElement('dialog');modal.id='finModal';modal.className='fin-drawer';document.body.appendChild(modal)}
  modal.innerHTML=`<form id="finForm"><div class="fin-drawer-head"><div><span class="eyebrow">${id?'EDITAR REGISTO':'NOVO REGISTO'}</span><h2>${id?esc(a.name):'Adicionar '+FIN_KINDS[kind].singular}</h2><p>${finMonthLabel(month)} · ${id?'Valores e regras no mesmo lugar':'Começa com os dados essenciais'}</p></div><button type="button" data-fin-close aria-label="Fechar ficha">×</button></div><div class="fin-drawer-body"><div class="fin-form-section"><h3>01 <span>Informação geral</span></h3><div class="fin-form-grid">${finInput('Cliente / descrição','name',a?.name||'','text','required maxlength="160"')}${finSelect('Empresa','company',a?.company||(company==='Todas'?'Blendd':company),['Blendd','UP'])}${finSelect('Área','kind',kind,Object.entries(FIN_KINDS).map(([k,v])=>[k,v.label]))}${finInput('Início','start',a?.start||month,'month','required')}${finInput('Fim (opcional)','end',a?.end||'','month')}<label class="fin-wide">Notas<textarea name="notes" rows="2" placeholder="Condições, contexto ou observações">${esc(a?.notes||'')}</textarea></label><label class="fin-check fin-wide"><input type="checkbox" name="confirmed" ${a?.confirmed?'checked':''}> Classificação confirmada</label></div></div>
  <div class="fin-form-section"><h3>02 <span>Valor e estado de ${finMonthLabel(month)}</span></h3><div class="fin-form-grid">${finSelect('Modelo de valor','mode',e?.mode||b.mode||'Fixo',['Fixo','Horas'])}${finInput('Valor previsto (€)','amount',e?.amount??'','number','min="0" step="0.01"')}${finInput('Tarifa por hora (€)','rate',e?.rate??b.rate??0,'number','min="0" step="0.01"')}${finInput('Horas deste mês','hours',e?.hours??0,'number','min="0" step="0.01"')}${finSelect('Estado do mês','status',e?.status==='Suspenso'?'Previsto':e?.status||'Previsto',['Previsto','Recebido','Pago'])}${finSelect('Aplicar o valor','scope',id?'month':(['retainers','fixed'].includes(kind)?'future':'month'),[['month','Apenas neste mês'],['future','A partir deste mês (mensal)']])}<label class="fin-check fin-wide"><input type="checkbox" name="approved" ${e?.approved?'checked':''}> Horas deste mês validadas</label><p class="fin-form-help fin-wide" id="finCalc"></p></div></div>
- <div class="fin-form-section" id="finBillingFields"><h3>03 <span>Faturação automática mensal</span></h3><div class="fin-form-help">O valor é a base sem IVA. O mês selecionado identifica o período de serviço. Os dados fiscais são partilhados com os restantes serviços do cliente.</div><div class="fin-form-grid">${finInput('Serviço / descrição na fatura','description',b.description,'text','maxlength="500"')}${finInput('Nome legal da empresa','legalName',b.legalName||'','text','maxlength="250" autocomplete="organization"').replace('<label>','<label class="fin-wide">')}${finInput('Número de encomenda / Purchase order (opcional)','purchaseOrder',b.purchaseOrder)}${finInput('NIF do cliente','nif',b.nif)}${finInput('Email para envio','email',b.email,'email')}${finSelect('Dia de emissão','day',b.day,[['','Por definir'],['last','Último dia do mês'],['1','Dia 1'],['custom','Outro dia']])}${finInput('Outro dia (1–31)','customDay',b.customDay||15,'number','min="1" max="31" step="1"')}${finInput('Prazo de pagamento (dias)','due',b.due??30,'number','min="0" max="365" step="1"')}${finSelect('IVA a aplicar','tax',b.tax,[['','Por definir'],['23','23%'],['13','13%'],['6','6%'],['0','Isento / 0%']])}${finInput('Motivo de isenção (se aplicável)','taxReason',b.taxReason||'')}<label class="fin-check fin-wide"><input name="include" type="checkbox" ${b.include?'checked':''}> Incluir no ciclo de rascunhos automáticos</label></div><div class="fin-form-help">O IVA é uma regra para a futura fatura. Não altera os valores importados nem os totais do resumo.</div></div></div><div class="fin-drawer-footer"><span id="finFormError" role="alert"></span><div><button type="button" data-fin-close>Cancelar</button><button type="submit" class="primary">Guardar alterações</button></div></div></form>`;
+ <div class="fin-form-section" id="finBillingFields"><h3>03 <span>Faturação automática mensal</span></h3><div class="fin-form-help">O valor é a base sem IVA. O mês selecionado identifica o período de serviço. Os dados fiscais são partilhados com os restantes serviços do cliente.</div><div class="fin-form-grid">${finInput('Serviço / descrição na fatura','description',b.description,'text','maxlength="500"')}${finInput('Nome legal da empresa','legalName',b.legalName||'','text','maxlength="250" autocomplete="organization"').replace('<label>','<label class="fin-wide">')}${finInput('Número de encomenda / Purchase order (opcional)','purchaseOrder',b.purchaseOrder)}${finInput('NIF do cliente','nif',b.nif)}${finInput('Email para envio','email',b.email,'email')}${finSelect('Dia de emissão','day',b.day,[['','Por definir'],['last','Último dia do mês'],['1','Dia 1'],['custom','Outro dia']])}${finInput('Outro dia (1–31)','customDay',b.customDay||15,'number','min="1" max="31" step="1"')}${finInput('Prazo de pagamento (dias)','due',b.due??30,'number','min="0" max="365" step="1"')}${finSelect('IVA a aplicar','tax',b.tax,[['','Por definir'],['23','23%'],['22','22%'],['13','13%'],['6','6%'],['0','Isento / 0%']])}${finInput('Motivo de isenção (se aplicável)','taxReason',b.taxReason||'')}<label class="fin-check fin-wide"><input name="include" type="checkbox" ${b.include?'checked':''}> Incluir no ciclo de rascunhos automáticos</label></div><div class="fin-form-help">O IVA é uma regra para a futura fatura. Não altera os valores importados nem os totais do resumo.</div></div></div><div class="fin-drawer-footer"><span id="finFormError" role="alert"></span><div><button type="button" data-fin-close>Cancelar</button><button type="submit" class="primary">Guardar alterações</button></div></div></form>`;
  modal.showModal();finUpdateForm();$('#finForm').onsubmit=ev=>finSubmit(ev,month);if(b.requiresPO){fManualFields()}
 }
 function fManualFields(){
@@ -212,3 +212,100 @@ function finSettlementButton(account,entry){
 }
 
 
+
+// Private Moloni review. No document is copied to a client-facing collection.
+const moloniRequest=(action,fields={})=>Cloud.request('/api/billing',{method:'POST',body:JSON.stringify({action:'catalog.'+action,...fields}),signal:AbortSignal.timeout(115000)});
+function moloniCandidates(a,client,data){
+ const clean=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const key=clean(client.name.split(' (')[0]),first=clean(client.name.split(' ')[0]);
+ const b=client.billing||{}, history=new Set(data.invoices.filter(d=>d.status===1).map(d=>d.customer));
+ const rank=c=>c.id===b.moloniCustomer?10:b.nif&&c.nif===b.nif&&c.nif!=='999999990'?9:clean(c.name)===key?8:key.length>=4&&clean(c.name).startsWith(key)?6:first.length>=4&&clean(c.name).startsWith(first)?4:0;
+ return data.customers.map(c=>({...c,score:rank(c),recent:history.has(c.id)})).sort((a,b)=>b.score-a.score||Number(b.recent)-Number(a.recent)||a.name.localeCompare(b.name));
+}
+function moloniLink(a,data){
+ const client=db.clients.find(c=>c.id===a.clientId&&c.company==='Blendd');
+ if(!client)throw Error('Associa o serviço a uma ficha de cliente primeiro.');
+ const list=moloniCandidates(a,client,data),b=client.billing||{},m=a.moloni||{};
+ const candidate=list[0]?.score&&(list[0].score>=9||!list[1]?.score)?list[0].id:'';
+ const field=(label,key,value,rows)=>finSelect(label,key,value,[['','Selecionar'],...rows]);
+ const dialog=wModal('Associar à Moloni',`<p class="fin-wide"><b>${esc(client.name)} · ${esc(a.name)}</b><br>Confirma a entidade legal. Os dados fiscais são partilhados pelos serviços deste cliente. O artigo e o IVA aplicam-se apenas a este serviço.</p>
+ <div class="fin-wide">${field('Cliente Moloni','customer',b.moloniCustomer||candidate,list.map(c=>[c.id,(c.score?'∙ ':'')+c.name+' | '+(c.nif||'Sem NIF')+' | #'+c.id]))}</div>
+ <div id="moloniFields" class="fin-wide"></div>`,async(v,f)=>{
+  const c=list.find(c=>c.id===Number(v.customer));
+  if(!c||!f.elements.agree?.checked)throw Error('Confirma a entidade selecionada.');
+  if(b.moloniCustomer&&b.moloniCustomer!==c.id)throw Error('A ficha já tem outra entidade. Revê a ligação antes de alterar.');
+  if(b.nif&&b.nif.trim().replace(/^PT(?=\d{9}$)/i,'')!==c.nif)throw Error('O NIF difere da ficha atual. Verifica os dados antes de associar.');
+  if(db.clients.some(other=>other!==client&&other.company==='Blendd'&&other.billing?.moloniCustomer===c.id))throw Error('Esta entidade já está associada a outra ficha.');
+  const product=data.products.find(p=>p.id===Number(v.product)),tax=data.taxes.find(t=>t.id===Number(v.tax));
+  if(!product||!v.tax||!v.series||!v.description.trim())throw Error('Seleciona artigo, IVA e série e confirma a descrição.');
+  if(v.tax==='exempt'&&!/^M\d{2}$/.test(v.reason.trim()))throw Error('Confirma o motivo de isenção.');
+  if(!tax&&v.tax!=='exempt')throw Error('Imposto inválido.');
+  const billing={...b,moloniCustomer:c.id,legalName:c.name,nif:c.nif,email:v.email.trim()};
+  for(const k of ['address','postal','city','country'])billing[k]=b[k]||c[k]||'';
+  client.billing=billing;syncClientBilling(client);
+  a.moloni={customer:c.id,product:product.id,tax:tax?.id||0,series:Number(v.series)};
+  Object.assign(a.billing,{description:v.description.trim(),tax:String(tax?.value||0),taxReason:tax?'':v.reason.trim(),include:false});
+  save();await Cloud.settled();toast('Associação guardada. Serviço fora do ciclo automático.');
+ },'Guardar associação');
+ const f=dialog.querySelector('form');
+ function show(){
+  const c=list.find(c=>c.id===Number(f.elements.customer.value)),out=dialog.querySelector('#moloniFields');
+  if(!c){out.textContent='Seleciona o cliente para consultar o histórico.';return}
+  const docs=data.invoices.filter(d=>d.status===1&&d.customer===c.id).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  const recent=docs[0],line=recent?.lines?.length===1?recent.lines[0]:null;
+  const item=data.products.find(p=>p.id===line?.product);
+  const taxId=line?.taxes.length===1?line.taxes[0]:line?.reason?'exempt':'';
+  out.innerHTML=`<p><b>${esc(c.name)}</b><br>${esc([c.address,c.postal,c.city,c.country].filter(Boolean).join(' · '))}</p>
+   <div class="notice">${recent?'Última fatura · '+esc(recent.series+'/'+recent.number)+' · '+esc(recent.date)+' · '+fmt(recent.total)+'<br>'+esc(recent.lines?.map(l=>l.name).join(' | ')||''):'Sem faturas fechadas neste ano.'}</div>
+   <div class="fin-form-grid">
+   ${finInput('Email de faturação','email',b.email||c.email,'email')}
+   ${field('Série','series',m.series||(data.series.length===1?data.series[0].id:''),data.series.map(s=>[s.id,s.name]))}
+   <div class="fin-wide">${field('Artigo ou serviço','product',m.product||item?.id,data.products.map(p=>[p.id,p.name+' | '+(p.ref||p.id)]))}</div>
+   <div class="fin-wide">${finInput('Descrição sem o mês do serviço','description',a.billing?.description||item?.name||'','text','maxlength="500"')}</div>
+   ${field('IVA a confirmar','tax',m.tax===0?'exempt':m.tax||taxId,[...data.taxes.map(t=>[t.id,t.name+' · '+t.value+'%']),['exempt','Isento']])}
+   ${finInput('Motivo de isenção','reason',a.billing?.taxReason||line?.reason||'')}
+   <label class="fin-wide fin-check"><input type="checkbox" name="agree" required> Confirmo a entidade, o artigo e o IVA. Não emitir nem enviar.</label></div>`;
+  f.elements.product.onchange=()=>{if(!a.billing?.description)f.elements.description.value=data.products.find(p=>p.id===Number(f.elements.product.value))?.name||''};
+  f.elements.tax.onchange=()=>{f.elements.reason.closest('label').hidden=f.elements.tax.value!=='exempt'};f.elements.tax.onchange();
+ }
+ f.elements.customer.onchange=show;show();
+}
+function moloniOverview({data,synced}){
+ if(!data)throw Error('Atualiza primeiro o catálogo da Moloni.');
+ const docs=[...data.invoices].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+ const d=managementDialog('workModal',`<div class="modal-head"><h2>Moloni · ${data.year}</h2><button data-close-dialog>Fechar</button></div>
+ <p>${data.customers.length} clientes · ${data.products.length} artigos · ${data.series.length} séries · ${data.taxes.length} taxas</p>
+ <p>Atualizado em ${esc(new Date(synced).toLocaleString('pt-PT'))}. Apenas consulta interna. ${esc(data.warnings.join(' '))}</p>
+ <input id="moloniSearch" aria-label="Pesquisar faturas" placeholder="Cliente, NIF ou documento"><p role="status" id="moloniMsg"></p><div id="moloniDocs"></div>`);
+ const search=d.querySelector('input');
+ search.oninput=()=>{
+  const rows=docs.filter(x=>[x.entity,x.nif,x.series+'/'+x.number].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()));
+  d.querySelector('#moloniMsg').textContent=rows.length+' documentos';
+  d.querySelector('#moloniDocs').innerHTML=table(['Cliente','Documento','Total','Estado'],rows.map(x=>`<tr><td>${esc(x.entity)}<br>${esc(x.date)}</td><td>${esc(x.series+'/'+x.number)}</td><td>${fmt(x.total)}</td><td>${x.status===1?'<button data-mol-pdf="'+x.id+'">Ver PDF</button>':x.status===0?'Rascunho':x.status===2?'Anulada':'Verificar'}</td></tr>`));
+ };
+ search.oninput();
+}
+document.addEventListener('click',async e=>{
+ const btn=e.target.closest('[data-mol-op],[data-mol-pdf]');if(!btn)return;
+ const op=btn.dataset.molOp,id=btn.dataset.molId,cycle=month;
+ const status=btn.dataset.molPdf?$('#moloniMsg'):$('#cycleStatus');btn.disabled=true;
+ try{
+  if(status)status.textContent=op==='sync'?' A importar da Moloni…':' A consultar…';
+  if(btn.dataset.molPdf){
+   const {url}=await moloniRequest('pdf',{id:Number(btn.dataset.molPdf)});
+   status.textContent='';const link=document.createElement('a');link.href=url;link.rel='noopener noreferrer';link.target='_blank';link.textContent='Abrir PDF oficial em nova janela ↗';status.append(link);status.scrollIntoView({block:'nearest'});return;
+  }
+  await Cloud.settled();
+  if(op==='review'){
+   const fields={account:id,cycle},r=await moloniRequest('review',fields);
+   if(r.issues.length)throw Error('Antes do rascunho · '+r.issues.join(', '));
+   wModal('Rever rascunho',`<div class="fin-wide"><b>${esc(r.customer)} | ${esc(r.p.nif)}</b><p>${esc(r.p.service)} · ${esc(r.p.period)} · Série ${esc(r.series)}</p><p>Base ${fmt(r.p.net/100)} · IVA ${fmt(r.p.vat/100)} · Total ${fmt(r.p.total/100)}</p><p>Emissão prevista ${esc(r.p.date)} · Vencimento ${esc(r.p.expiration)}</p><label class="fin-check"><input type="checkbox" required> Confirmei que o serviço ainda não foi faturado. Criar apenas rascunho na Moloni, sem emissão nem envio.</label></div>`,async()=>{const result=await moloniRequest('draft',{...fields,confirm:id,proof:r.proof});toast('Rascunho Moloni #'+result.id+' confirmado.')},'Criar só rascunho');
+  }else{
+   const r=await moloniRequest(op==='sync'?'sync':'read');
+   if(!btn.isConnected)return;
+   if(!r?.data)throw Error('Atualiza primeiro o catálogo da Moloni.');if(op==='link')moloniLink(db.finance.find(a=>a.id===id&&a.company==='Blendd'),r.data);
+   else moloniOverview(r);
+  }
+  if(status)status.textContent='';
+ }catch(err){if(status)status.textContent=' '+err.message;toast(err.message)}finally{btn.disabled=false}
+});

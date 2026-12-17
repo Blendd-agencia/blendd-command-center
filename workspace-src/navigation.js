@@ -41,6 +41,7 @@ const WorkspaceNavigation=(()=>{
  window.addEventListener('beforeunload',e=>{persist();if(hasDraft()){e.preventDefault();e.returnValue='';}});
  window.addEventListener('pagehide',persist);
  let saved;try{saved=JSON.parse(sessionStorage.getItem(key));}catch{}
- if(saved?.version===1){restoring=true;apply(saved.view);render();requestAnimationFrame(()=>{restoreScroll(saved.scroll);restoring=false;});}else controls();
+ if(location.hash==='#faturacao'){jump('billing','Blendd');history.replaceState(null,'',location.pathname+location.search);persist();}else if(saved?.version===1){restoring=true;apply(saved.view);render();requestAnimationFrame(()=>{restoreScroll(saved.scroll);restoring=false;});}else controls();
  return {refresh,persist};
 })();
+
