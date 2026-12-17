@@ -1,3 +1,4 @@
+import {syncCatalog} from '../lib/moloni-catalog.mjs';
 import portal from '../lib/portal-api.mjs';
 import {exchangeCode} from '../lib/moloni-authorization.mjs';
 import {identify,response,failure} from '../lib/supabase.mjs';
@@ -23,7 +24,7 @@ async function refresh(){
  const [saved]=await db('moloni_auth?select=refresh_token');
  const refresh_token=saved?.refresh_token||env.MOLONI_REFRESH_TOKEN;
  if(!refresh_token)throw Error();
- const query=new URLSearchParams({grant_type:'refresh_token',client_id:env.MOLONI_CLIENT_ID,client_secret:env.MOLONI_CLIENT_SECRET,refresh_token});
+ const query=new URLSearchParams({grant_type:'refresh_token',client_id:env.MOLONI_CLIENT_ID.trim(),client_secret:env.MOLONI_CLIENT_SECRET.trim(),refresh_token});
  const grant=await request('https://api.moloni.pt/v1/grant/?'+query);
  if(!grant.access_token||!grant.refresh_token)throw Error();
  await db('moloni_auth','POST',{singleton:true,refresh_token:grant.refresh_token});
@@ -35,8 +36,11 @@ export default async function handler(req,res){
  try{
   if(req.method==='POST'){
    sameOrigin(req,appOrigins());
+   if(req.body?.action==='catalog.job'&&env.VERCEL_ENV==='production'&&typeof req.body.job==='string')return response(res,200,await syncCatalog(db,refresh,req.body.job));
    if(!fullAdmin((await identify(req)).memberships))throw new HttpError(403,'Acesso reservado.');
    if(env.VERCEL_ENV!=='production'||!env.MOLONI_CLIENT_ID||!env.MOLONI_CLIENT_SECRET||!env.SUPABASE_SERVICE_ROLE_KEY)throw new HttpError(503,'Falta configurar a ligação na Vercel.');
+   if(req.body?.action==='catalog.sync')return response(res,200,await syncCatalog(db,refresh));
+   if(req.body?.action==='catalog.read')return response(res,200,(await db('moloni_catalog?select=data,synced'))[0]);
    const redirect_uri=appOrigins()[0]+'/moloni.html',client_id=env.MOLONI_CLIENT_ID.trim();
    // Check storage before consuming a single-use code.
    let stored;
@@ -57,7 +61,7 @@ export default async function handler(req,res){
    return response(res,200,{connected:true});
   }
   if(req.method!=='GET')throw new HttpError(405,'Método não permitido.');
-  const enabled=Boolean(env.VERCEL_ENV==='production'&&env.MOLONI_MODE==='draft'&&env.CRON_SECRET&&env.SUPABASE_SERVICE_ROLE_KEY&&env.MOLONI_CLIENT_ID&&env.MOLONI_CLIENT_SECRET&&env.MOLONI_CONFIG);
+  const enabled=false && Boolean(env.VERCEL_ENV==='production'&&env.MOLONI_MODE==='draft'&&env.CRON_SECRET&&env.SUPABASE_SERVICE_ROLE_KEY&&env.MOLONI_CLIENT_ID&&env.MOLONI_CLIENT_SECRET&&env.MOLONI_CONFIG);
   if(!env.CRON_SECRET||req.headers.authorization!=='Bearer '+env.CRON_SECRET){
    if(!fullAdmin((await identify(req)).memberships))throw new HttpError(403,'Acesso reservado.');
    const period=req.query?.period;

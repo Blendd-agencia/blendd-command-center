@@ -52,10 +52,10 @@ function dashboard(){
 }
 function manage(){
  const p=account?.profile;
- app.innerHTML=`<main class="wrap">${note}<div class="row"><h1>Clientes e faturas</h1><div class="actions"><a href="/workspace/">Voltar à gestão</a>${button('reload','Atualizar')}${button('invite','Criar convite','')}</div></div>
+ app.innerHTML=`<main class="wrap">${note}<div class="row"><h1>Clientes e faturas</h1><div class="actions"><a href="/workspace/">Voltar à gestão</a>${button('reload','Atualizar')}</div></div>
  <div class="panel"><label>Conta de cliente<select id="account"><option value="">Selecionar conta</option>${accounts.map(a=>`<option value="${a.id}" ${a.id===account?.id?'selected':''}>${esc(a.email)} · ${a.revoked?'Revogada':a.activated_at?'Ativa':'Convite pendente'}</option>`).join('')}</select></label>
  ${account&&!account.revoked?`<div class="line row"><div><b>${esc(p.company||'A aguardar o preenchimento da ficha')}</b><small>${account.activated_at?esc(p.contact)+' · '+esc(p.nif)+' · '+esc(p.language.toUpperCase()):'Convite válido até '+date(account.invite_until)}</small></div>${button('revoke','Revogar acesso','link')}</div>`:''}</div>
- ${account?.activated_at&&!account.revoked?`<div class="panel"><div class="row"><h2>Documentos de teste</h2>${button('new','Criar fatura de teste','')}</div><p class="muted line">O PDF fica disponível na área do cliente assim que é criado. O envio por email é separado. ${ready?'':'Envio direto pendente de configuração do Resend.'}</p>
+ ${account?.activated_at&&!account.revoked?`<div class="panel"><div class="row"><h2>Documentos de teste</h2></div><p class="muted line">Modo interno. Novos convites, publicação e envios bloqueados.</p>
  ${docs.map(d=>`<div class="line row"><div><b>${esc(d.number)} · ${money(d.total)}</b><small>${esc(d.service)} · Vence em ${date(d.due)}</small><small>${d.sent_at?'Aceite pelo Resend':d.sending_at?'Envio por confirmar':'Sem envio'}</small></div><div class="actions">${button('pdf:'+d.id,'PDF')}${button('preview:'+d.id,'Ver email','')}</div></div>`).join('')}${docs.some(d=>state(d)==='Vencida')?button('reminder','Prévia de saldo vencido'):''}</div>`:''}</main>`;
 }
 async function refresh(id=account?.id){
