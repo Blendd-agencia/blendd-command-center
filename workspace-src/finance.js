@@ -112,7 +112,7 @@ function financeBillingView(){
  const sum=k=>fmt(ready.reduce((v,[a,p])=>v+p[k],0)/100);
  const date=s=>s?s.split('-').reverse().join('/'):'—';
  return `<div class="fin-billing-banner"><div><span class="eyebrow">FATURAÇÃO · ${esc(finMonthLabel())}</span><h2>${ready.length} de ${plans.length} serviços prontos para revisão</h2><p>Base ${sum('net')} · IVA ${sum('vat')} · Total previsto ${sum('total')}</p></div><button class="primary" data-fin-tab="retainers">Gerir avenças →</button></div>
- <div class="notice">O mês selecionado é o da emissão. O período do serviço é definido na ficha do cliente. Os valores introduzidos são considerados sem IVA. A emissão e o envio estão desligados. <button data-cycle-check="1">Consultar registos</button> ${company==='Blendd'?'<button data-mol-op="read">Faturas da Moloni</button> <button data-mol-op="sync">Atualizar importação</button> <button data-cycle-connect="1">Gerir ligação</button> <a class="button" href="/cliente.html#gestao" target="_blank" rel="noopener">Clientes e faturas de teste ↗</a> <button type="button" data-show-client-demo>Prévia de emails e área de cliente</button>':''}<span role="status" id="cycleStatus"></span></div>
+ <div class="notice">O mês selecionado é o da emissão. O período do serviço é definido na ficha do cliente. Os valores introduzidos são considerados sem IVA. A emissão e o envio estão desligados. <button data-cycle-check="1">Consultar registos</button> ${company==='Blendd'?'<button data-mol-op="matches">Rever correspondências</button> <button data-mol-op="read">Faturas da Moloni</button> <button data-mol-op="sync">Atualizar importação</button> <button data-cycle-connect="1">Gerir ligação</button> <a class="button" href="/cliente.html#gestao" target="_blank" rel="noopener">Clientes e faturas de teste ↗</a> <button type="button" data-show-client-demo>Prévia de emails e área de cliente</button>':''}<span role="status" id="cycleStatus"></span></div>
  <section class="card">${head('Revisão por serviço','Abre a ficha para corrigir os dados ou incluir o serviço no ciclo.')}
  ${table(['CLIENTE / PERÍODO DE SERVIÇO','BASE / TOTAL','EMISSÃO / VENCIMENTO','ESTADO E PENDÊNCIAS',''],plans.map(([a,p])=>`<tr><td><strong>${esc(a.name)}</strong><br>${esc(finMonthLabel(p.period))}<br>${esc(p.service||FIN_KINDS[a.kind].singular)}${p.hours!=null?'<br>'+esc(String(p.hours))+' h × '+fmt(p.rate):''}</td><td>${fmt(p.net/100)}<br>${p.issues.length?'—':fmt(p.total/100)}</td><td>${date(p.date)}<br>${date(p.expiration)}</td><td><strong>${p.excluded||(p.ready?'Pronto para revisão':'Por completar')}</strong><br>${esc(p.issues.join(', '))}<span data-draft-period="${esc(p.period)}" data-draft-id="${esc(a.id)}"></span></td><td><button data-fin-edit="${esc(a.id)}">Editar</button>${p.manual?'<button data-order-for="'+esc(a.id)+'">'+(p.po?esc(p.po):'Adicionar nota')+'</button>':''}${company==='Blendd'?'<button data-mol-op="link" data-mol-id="'+esc(a.id)+'">'+(a.moloni?'Rever associação':'Associar à Moloni')+'</button> <button data-mol-op="review" data-mol-id="'+esc(a.id)+'">Validar rascunho</button>':''}<button data-mail-for="${esc(a.id)}">Ver email</button></td></tr>`))}</section>`;
 }
@@ -237,14 +237,18 @@ function moloniLink(a,data){
   if(b.nif&&b.nif.trim().replace(/^PT(?=\d{9}$)/i,'')!==c.nif)throw Error('O NIF difere da ficha atual. Verifica os dados antes de associar.');
   if(db.clients.some(other=>other!==client&&other.company==='Blendd'&&other.billing?.moloniCustomer===c.id))throw Error('Esta entidade já está associada a outra ficha.');
   const product=data.products.find(p=>p.id===Number(v.product)),tax=data.taxes.find(t=>t.id===Number(v.tax));
+  if(!v.profileOnly){
   if(!product||!v.tax||!v.series||!v.description.trim())throw Error('Seleciona artigo, IVA e série e confirma a descrição.');
   if(v.tax==='exempt'&&!/^M\d{2}$/.test(v.reason.trim()))throw Error('Confirma o motivo de isenção.');
   if(!tax&&v.tax!=='exempt')throw Error('Imposto inválido.');
+  }
   const billing={...b,moloniCustomer:c.id,legalName:c.name,nif:c.nif,email:v.email.trim()};
   for(const k of ['address','postal','city','country'])billing[k]=b[k]||c[k]||'';
   client.billing=billing;syncClientBilling(client);
+  if(!v.profileOnly){
   a.moloni={customer:c.id,product:product.id,tax:tax?.id||0,series:Number(v.series)};
   Object.assign(a.billing,{description:v.description.trim(),tax:String(tax?.value||0),taxReason:tax?'':v.reason.trim(),include:false});
+  }else a.billing.include=false;
   save();await Cloud.settled();toast('Associação guardada. Serviço fora do ciclo automático.');
  },'Guardar associação');
  const f=dialog.querySelector('form');
@@ -264,11 +268,30 @@ function moloniLink(a,data){
    <div class="fin-wide">${finInput('Descrição sem o mês do serviço','description',a.billing?.description||item?.name||'','text','maxlength="500"')}</div>
    ${field('IVA a confirmar','tax',m.tax===0?'exempt':m.tax||taxId,[...data.taxes.map(t=>[t.id,t.name+' · '+t.value+'%']),['exempt','Isento']])}
    ${finInput('Motivo de isenção','reason',a.billing?.taxReason||line?.reason||'')}
-   <label class="fin-wide fin-check"><input type="checkbox" name="agree" required> Confirmo a entidade, o artigo e o IVA. Não emitir nem enviar.</label></div>`;
+   <label class="fin-wide fin-check"><input type="checkbox" name="profileOnly"> Guardar apenas os dados do cliente. Manter as regras atuais do serviço.</label>
+   <label class="fin-wide fin-check"><input type="checkbox" name="agree" required> Confirmo os dados a guardar. Não emitir nem enviar.</label></div>`;
+  f.elements.profileOnly.onchange=()=>{
+   for(const name of ['product','tax','series','reason','description'])f.elements[name].disabled=f.elements.profileOnly.checked;
+   f.elements.agree.checked=false;
+  };
   f.elements.product.onchange=()=>{if(!a.billing?.description)f.elements.description.value=data.products.find(p=>p.id===Number(f.elements.product.value))?.name||''};
   f.elements.tax.onchange=()=>{f.elements.reason.closest('label').hidden=f.elements.tax.value!=='exempt'};f.elements.tax.onchange();
  }
  f.elements.customer.onchange=show;show();
+}
+function moloniMatches(data){
+ const rows=finAll().filter(a=>a.company==='Blendd'&&['retainers','oneoffs'].includes(a.kind)&&a.start<=month&&(!a.end||a.end>=month));
+ const dialog=managementDialog('workModal',`<div class="modal-head"><h2>Correspondências · ${esc(finMonthLabel())}</h2><button data-close-dialog>Fechar</button></div>
+ <p>${rows.length} serviços · ${rows.filter(a=>a.moloni).length} com artigo associado</p>
+ <p>As sugestões pelo nome são provisórias. Confirma a entidade legal antes de guardar. Os serviços pontuais aparecem mesmo sem movimento.</p>
+ ${table(['Serviço','Cliente Moloni','Estado',''],rows.map((a,i)=>{
+  const client=db.clients.find(c=>c.id===a.clientId&&c.company==='Blendd');
+  const hits=client?moloniCandidates(a,client,data).filter(c=>c.score):[];
+  const linked=hits.find(c=>c.id===client?.billing?.moloniCustomer);
+  const label=linked?(a.moloni?'Associado':'Falta artigo'):hits.length>1?'Várias entidades':hits.length?'Por confirmar':'Sem sugestão';
+  return `<tr><td>${esc(a.name)}</td><td>${(linked?[linked]:hits.slice(0,3)).map(c=>esc(c.name)).join('<br>')}</td><td>${label}</td><td><button data-assoc-index="${i}">Rever</button></td></tr>`;
+ }))}`);
+ dialog.querySelectorAll('[data-assoc-index]').forEach(btn=>btn.onclick=()=>{dialog.close();moloniLink(rows[Number(btn.dataset.assocIndex)],data)});
 }
 function moloniOverview({data,synced}){
  if(!data)throw Error('Atualiza primeiro o catálogo da Moloni.');
@@ -304,7 +327,7 @@ document.addEventListener('click',async e=>{
    const r=await moloniRequest(op==='sync'?'sync':'read');
    if(!btn.isConnected)return;
    if(!r?.data)throw Error('Atualiza primeiro o catálogo da Moloni.');if(op==='link')moloniLink(db.finance.find(a=>a.id===id&&a.company==='Blendd'),r.data);
-   else moloniOverview(r);
+   else if(op==='matches')moloniMatches(r.data);else moloniOverview(r);
   }
   if(status)status.textContent='';
  }catch(err){if(status)status.textContent=' '+err.message;toast(err.message)}finally{btn.disabled=false}
